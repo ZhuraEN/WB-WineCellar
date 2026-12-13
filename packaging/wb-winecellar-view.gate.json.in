@@ -1,0 +1,5 @@
+{
+    "internalPort": @VIEWPORT@,
+    "externalPort": @VIEWEXTPORT@,
+    "auth": false
+}

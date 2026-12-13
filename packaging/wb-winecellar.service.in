@@ -1,0 +1,23 @@
+[Unit]
+Description=Wine cellar climate control
+After=network-online.target mosquitto.service wb-mqtt-serial.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+WorkingDirectory=@DIR@
+Environment=PYTHONUNBUFFERED=1
+Environment=WINE_CELLAR_DIR=@DIR@
+ExecStart=@PYTHON@ -m wine_cellar.service
+# После любой остановки выключает клапан, питание ККБ, нагреватель и форсунки.
+ExecStopPost=/bin/sh @DIR@/packaging/wb-winecellar-safe-stop.sh
+Restart=always
+RestartSec=10
+WatchdogSec=30
+TimeoutStartSec=90
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

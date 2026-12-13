@@ -1,0 +1,1705 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<script>
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('winecellar-theme'); } catch (e) {}
+    var light = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches;
+    document.documentElement.setAttribute('data-theme', saved === 'light' || saved === 'dark' ? saved : (light ? 'light' : 'dark'));
+    try { if (localStorage.getItem('winecellar-glass') === '1') document.documentElement.setAttribute('data-glass', '1'); } catch (e) {}
+  })();
+</script>
+<title>Винный погреб : Wiren Board</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237a2048'/%3E%3Cpath d='M22 12h20c1 12 0 22-10 23-10-1-11-11-10-23zM30 35v13h-7v4h18v-4h-7V35z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  /* Токены Wiren Board, те же, что на страницах других интеграций. */
+  :root, :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#1c2236; --panel:#27304f; --panel2:#323d65; --border:#323d65; --line:rgba(255,255,255,.09);
+    --text:#e1e8ec; --muted:#9897ac; --accent:#5d2ae4; --accent-text:#fff;
+    --ok:#5cb300; --bad:#ef5350; --warn:#f0a020; --pill-bg:#323d65; --ghost-border:#616991;
+    --shadow:0 6px 15px -3px #0000001a;
+    --s1:#25a3b8; --s2:#c97322; --s3:#7886e6; --band:rgba(120,190,110,.20); --band-edge:rgba(135,200,125,.65); --track:rgba(255,255,255,.07); --heat:37,163,184;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg:#f6f8f6; --panel:#fff; --panel2:#f5f5f5; --border:#f1f1f1; --line:#e6e9e6;
+    --text:#111; --muted:#6f6f6f; --accent:#5cb300; --accent-text:#fff;
+    --ok:#4a9100; --bad:#dc3545; --warn:#b87400; --pill-bg:#e9ede9; --ghost-border:#ced4da;
+    --shadow:#00000014 0 -1px 3px 0, #0000001a 0 4px 6px -1px;
+    --s1:#0a8ea6; --s2:#c8641b; --s3:#5a63d8; --band:rgba(90,150,80,.20); --band-edge:rgba(75,135,65,.60); --track:rgba(0,0,0,.055); --heat:10,142,166;
+  }
+  /* Тёмное тонированное стекло поверх фона, в обеих темах одинаковое: на картинке светлые плитки не читаются. */
+  :root[data-glass] {
+    color-scheme: dark;
+    --bg:#0d0f14; --panel:rgba(10,12,16,.62); --panel2:#14171d; --border:rgba(255,255,255,.13); --line:rgba(255,255,255,.12);
+    --text:#eef1f4; --muted:#b4b9c4; --accent:#5d2ae4; --accent-text:#fff;
+    --ok:#6cc40a; --bad:#ff6b68; --warn:#f0a020; --pill-bg:rgba(255,255,255,.12); --ghost-border:rgba(255,255,255,.28);
+    --shadow:0 8px 24px -6px rgba(0,0,0,.45);
+    --s1:#4fd2e6; --s2:#e08f45; --s3:#a3aef5; --band:rgba(120,190,110,.22); --band-edge:rgba(145,210,135,.7); --track:rgba(255,255,255,.08); --heat:79,210,230;
+  }
+  :root[data-glass] body { background:transparent; }
+  :root[data-glass] { background:#0d0f14; }
+  :root[data-glass] .card, :root[data-glass] header, :root[data-glass] .ov-head, :root[data-glass] .ov-foot, :root[data-glass] .ov-body section {
+    -webkit-backdrop-filter:blur(16px) saturate(125%); backdrop-filter:blur(16px) saturate(125%);
+  }
+  :root[data-glass] input[type=number], :root[data-glass] input[type=text], :root[data-glass] input[type=password], :root[data-glass] select { background:rgba(0,0,0,.35); }
+  :root[data-glass] select option { background:#14171d; }
+  :root[data-glass] th { background:#14171d; }
+  :root[data-glass] .chart.fs { background:rgba(8,10,14,.82); }
+  :root[data-glass] .overlay { background:transparent; }
+  :root[data-glass] #theme { display:none; }
+  /* Толстое стекло: скос по кромке и слабый блик в углу. */
+  :root[data-glass] .card, :root[data-glass] .ov-body section {
+    border-color:rgba(255,255,255,.09); border-top-color:rgba(255,255,255,.2);
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.06), inset 0 -1px 0 rgba(0,0,0,.28);
+  }
+  :root[data-glass] .card:not(.fs), :root[data-glass] .ov-body section { position:relative; }
+  :root[data-glass] .card::after, :root[data-glass] .ov-body section::after {
+    content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(118deg, rgba(255,255,255,.04), rgba(255,255,255,0) 170px);
+  }
+  /* Подписи и кнопки вне плиток лежат прямо на картинке: на светлом фоне им нужна своя подложка. */
+  :root[data-glass] .sec h2, :root[data-glass] footer { color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7); }
+  :root[data-glass] button:not(.primary):not([aria-pressed="true"]), :root[data-glass] .filebtn, :root[data-glass] header .pill { background:rgba(10,12,16,.6); }
+  :root[data-glass] button:not(.primary):not([aria-pressed="true"]):hover { background:rgba(40,44,52,.8); }
+  #bg { position:fixed; inset:-80px; z-index:-1; background-position:center; background-size:cover; display:none; }
+  :root[data-glass] #bg { display:block; }
+  #bg::after { content:""; position:absolute; inset:0; background:rgba(0,0,0,.22); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 Roboto,-apple-system,"Segoe UI",Arial,sans-serif; }
+  header { padding:14px 28px; background:var(--panel); border-bottom:1px solid var(--line); box-shadow:var(--shadow);
+           display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px 16px; }
+  /* Заголовок по центру страницы, связь и кнопки справа. */
+  header .htitle { grid-column:2; display:flex; align-items:center; justify-content:center; gap:12px 16px; flex-wrap:wrap; min-width:0; }
+  /* Кнопки в одну строку справа; если рядом с заголовком им тесно, они уходят строкой ниже, заголовок остаётся по центру. */
+  header .hacts { grid-column:3; justify-self:end; display:flex; align-items:center; gap:8px; flex-wrap:nowrap; justify-content:flex-end; }
+  @media (max-width:1420px) { header { grid-template-columns:1fr; } header .htitle, header .hacts { grid-column:1; justify-self:center; justify-content:center; } header .hacts { flex-wrap:wrap; } }
+  /* Строчные буквы и хвосты «у», «р» сидят ниже центра строки: поднимаем, чтобы надпись на глаз стояла по оси с остальными. */
+  header h1 { margin:0; font-size:26px; font-weight:600; line-height:34px; min-width:0; overflow-wrap:anywhere; transform:translateY(-.14em); }
+  /* Пилюля связи - как кнопки шапки рядом с ней. */
+  header .pill { display:inline-flex; align-items:center; box-sizing:border-box; height:34px; padding:0 12px; border:1px solid var(--ghost-border); border-radius:8px;
+                 background:transparent; color:var(--text); font-size:inherit; line-height:1; white-space:nowrap;
+                 min-width:124px; justify-content:center; }  /* ширина под самую длинную надпись: при смене ничего не сдвигается */
+  header button { height:34px; padding:0 12px; line-height:1; white-space:nowrap; }
+  /* Кнопки с текстом одной ширины с пилюлей связи. */
+  header .hacts button:not(#fullPage), header .pill { width:124px; min-width:124px; box-sizing:border-box; padding:0 8px; }
+  header #fullPage { width:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+  header #fullPage[hidden] { display:none; }
+  header #fullPage svg { display:block; width:16px; height:16px; }
+  main { max-width:1300px; margin:0 auto; padding:22px 28px 60px; }
+  h2 { font-size:19px; margin:0; font-weight:600; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .pill { padding:3px 10px; border-radius:12px; font-size:13px; background:var(--pill-bg); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--muted); margin-right:8px; flex:none; }
+  /* Пока данные свежие, точка медленно дышит: видно, что страница живая. */
+  @keyframes alive { 0%, 100% { opacity:.7; } 50% { opacity:.28; } }
+  .dot.ok { background:var(--band-edge); animation:alive 2.4s ease-in-out infinite; } .dot.bad { background:var(--bad); } .dot.warn { background:var(--warn); }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:14px 18px; min-width:0; }
+  .spacer { flex:1; }
+  button { font:inherit; cursor:pointer; color:var(--text); background:transparent; border:1px solid var(--ghost-border); border-radius:8px; padding:5px 11px; }
+  button:hover { background:var(--line); }
+  button:focus-visible { outline:2px solid var(--s1); outline-offset:2px; }
+  .seg { display:inline-flex; }
+  .seg button { border-radius:0; margin-left:-1px; padding:6px 16px; color:var(--muted); position:relative; }
+  .seg button:first-child { border-radius:18px 0 0 18px; margin-left:0; }
+  .seg button:last-child { border-radius:0 18px 18px 0; }
+  .seg button[aria-pressed="true"] { background:rgba(var(--heat),.18); color:var(--s1); border-color:var(--s1); box-shadow:0 0 12px rgba(var(--heat),.35); z-index:1; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:12px; }
+  .tile .label { color:var(--muted); font-size:13px; }
+  .dialrow { display:block; }
+  .dialrow .value { flex:none; white-space:nowrap; }
+  .lincol { flex:1 1 auto; min-width:0; }
+  .dialsub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lin span { line-height:20px; }
+  .lin { display:flex; align-items:flex-start; gap:7px; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .linbar { position:relative; flex:1 1 auto; min-width:0; height:23px; }
+  .lintrk, .linbnd { position:absolute; top:7px; height:6px; border-radius:3px; }
+  .lintrk { left:0; right:0; background:var(--track); }
+  .linbnd { background:var(--band-edge); }
+  .lincur, .lincurglow { position:absolute; top:20px; left:0; height:2px; border-radius:1px; background:var(--s1); }
+  .lincurglow { filter:blur(2px); opacity:.6; height:3px; }
+  .linknob { position:absolute; top:10px; width:44px; height:44px; margin:-22px 0 0 -22px; display:flex; align-items:center; justify-content:center; touch-action:none; outline:none; z-index:1; }
+  .linknob i { display:block; width:14px; height:14px; border-radius:50%; background:#fff; border:3px solid var(--s1); box-sizing:border-box; box-shadow:0 0 8px rgba(var(--heat),.6); }
+  .linknob:focus-visible i { border-color:var(--text); }
+  .linknob.pending i { border-color:var(--warn); box-shadow:0 0 8px var(--warn); }
+  .linknob.readonly { pointer-events:none; }
+  .dialsub.pending { color:var(--warn); }
+  /* Высота раскрывается через сетку: так блок и всё ниже плавно уступают место кнопкам. */
+  .dialacts { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transform:translateY(-6px);
+              transition:grid-template-rows .32s cubic-bezier(.22,.8,.24,1), opacity .22s ease, transform .32s cubic-bezier(.22,.8,.24,1), visibility 0s linear .32s; }
+  .dialacts.open { grid-template-rows:1fr; opacity:1; visibility:visible; transform:none;
+                   transition:grid-template-rows .32s cubic-bezier(.22,.8,.24,1), opacity .26s ease .06s, transform .32s cubic-bezier(.22,.8,.24,1), visibility 0s; }
+  .dialactsin { min-height:0; overflow:hidden; display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  .dialactsin::before { content:""; flex-basis:100%; height:6px; }
+  .dialacts button { padding:3px 10px; font-size:13px; }
+  .dialsub { transition:color .2s ease; }
+  .linknob i { transition:border-color .2s ease, box-shadow .2s ease; }
+  @media (prefers-reduced-motion:reduce) { .dialacts, .dialacts.open, .dialsub, .linknob i { transition:none; } }
+  .dialacts .err { flex-basis:100%; text-align:center; }
+  .tile .value { font-size:34px; font-weight:500; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .tile .value small { font-size:18px; font-weight:400; color:var(--muted); }
+  .tile .value.word { font-size:min(24px,4.9vw); line-height:41px; }
+  .sec { display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; margin:30px 0 12px; }
+  .alerts { display:grid; gap:8px; margin-bottom:12px; }
+  .alert { display:flex; align-items:center; gap:10px; border:1px solid var(--bad); border-radius:8px; padding:10px 14px; background:var(--panel); font-weight:500; }
+  .alert svg { flex:none; }
+  .wide { grid-column:1 / -1; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:0 28px; }
+  .stats div { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-top:1px solid var(--line); }
+  .stats b { font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stats span { color:var(--muted); }
+  .charts { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+  .chart h3 { margin:0; font-size:17px; font-weight:400; }
+  .chart .head { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; }
+  .chart .head h3 { flex:1 1 auto; min-width:0; }
+  .chart .head .slot { display:contents; }
+  .chart .expand { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; font-size:13px; color:var(--muted); flex:none; }
+  .chart .expand:hover { color:var(--text); }
+  .chart.fs { position:fixed; inset:0; z-index:20; margin:0; border:0; border-radius:0; overflow:auto; padding:14px 22px; }
+  .chart.fs h3 { font-size:19px; }
+  .chart.fs .expand { color:var(--text); padding:5px 11px; font-size:15px; }
+  body.fsopen { overflow:hidden; }
+  .chart .sub { color:var(--muted); font-size:13px; min-height:19px; }
+  .legend { display:flex; gap:4px 14px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:4px 0 2px; }
+  .legend i { display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; margin:-1px 6px 0 0; }
+  .legend i.d { width:16px; height:0; border-radius:0; border-top:2px dashed; background:none !important; }
+  .legend i.band { width:16px; height:10px; border-radius:2px; border:1px solid var(--band-edge); background:var(--band); }
+  .plot { position:relative; }
+  .plot { overflow:hidden; }
+  .plot svg { display:block; width:100%; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+  .histnav { display:inline-flex; align-items:center; gap:10px; margin-right:auto; margin-left:16px; }
+  .histnav[hidden] { display:none; }
+  .histnav button { padding:6px 16px; border-radius:18px; white-space:nowrap; }
+  .tip { position:absolute; pointer-events:none; background:#fff; border:1px solid rgba(var(--heat),.35); border-radius:8px; padding:6px 10px; font-size:13px;
+         box-shadow:var(--shadow); white-space:nowrap; display:none; z-index:3; font-variant-numeric:tabular-nums; }
+  .tip .t { color:var(--muted); margin-bottom:2px; }
+  .tip span { font-weight:500; }
+  :root[data-theme="dark"] .tip { background:#141a2b; }
+  :root[data-glass] .tip { background:#14171d; }
+  svg text { fill:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums; }
+  details { margin-top:6px; font-size:13px; } summary { cursor:pointer; color:var(--muted); }
+  .tablewrap { max-height:260px; overflow:auto; margin-top:6px; }
+  /* Таблица под графиком: заголовки на скруглённой полосе с равными отступами, значения по центру своих заголовков. */
+  .tablewrap td, .tablewrap th { width:1%; white-space:nowrap; padding:6px 22px; text-align:center; }
+  .tablewrap tr > :first-child, .tablewrap tr > :last-child { padding-left:32px; padding-right:32px; text-align:center; }
+  /* Ширину столбца задаёт заголовок, значение центрируется по его оси, даже если оно шире. */
+  .tablewrap td > .v { display:inline-flex; justify-content:center; width:0; }
+  .tablewrap td.gap, .tablewrap th.gap { width:auto; padding:0; }
+  .tablewrap th { border-top:0; }
+  .tablewrap th:first-child { border-radius:18px 0 0 18px; }
+  .tablewrap th:last-child { border-radius:0 18px 18px 0; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:5px 4px; border-top:1px solid var(--line); text-align:right; font-weight:400; font-variant-numeric:tabular-nums; }
+  td:first-child, th:first-child { text-align:left; color:var(--muted); }
+  th { color:var(--muted); position:sticky; top:0; background:var(--panel); }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:12px; }
+  .two h3 { margin:0 0 4px; font-size:15px; font-weight:600; }
+  .two h3.syshead { margin-top:18px; }
+  .empty { color:var(--muted); padding:30px 0; text-align:center; }
+  [data-view] .adminonly { display:none !important; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)); gap:0 16px; }
+  input[type=number] { background:var(--bg); color:var(--text); border:1px solid var(--ghost-border); border-radius:8px; padding:6px 10px; font:inherit; min-width:0; }
+  input[type=text], input[type=password], select { background:var(--bg); color:var(--text); border:1px solid var(--ghost-border); border-radius:8px; padding:6px 10px; font:inherit; min-width:0; }
+  button.primary { background:var(--accent); color:var(--accent-text); border-color:var(--accent); }
+  button.primary:hover { background:var(--accent); filter:brightness(1.1); }
+  body.ovopen { overflow:hidden; }
+  /* Пока открыты настройки, страница убрана: остаётся только фон, чтобы видеть его изменения, а содержимое не наслаивается. */
+  body > header, body > main { transition:opacity .2s ease; }
+  body.ovopen > header, body.ovopen > main { opacity:0; pointer-events:none; }
+  .overlay { position:fixed; inset:0; z-index:30; background:var(--bg); display:flex; flex-direction:column; }
+  .overlay[hidden] { display:none; }
+  /* Настройки: фон проявляется, шапка и панель кнопок выезжают, содержимое мягко поднимается. */
+  /* Заполнение только до старта: удержанная анимация отключила бы размытие стекла у вложенных блоков. */
+  .overlay { animation:ovFade .26s ease backwards; }
+  .overlay .ov-head { animation:ovHead .34s cubic-bezier(.22,.8,.24,1) backwards; }
+  .overlay .ov-foot { animation:ovFoot .34s cubic-bezier(.22,.8,.24,1) backwards; }
+  .overlay .ov-body { animation:ovBody .36s cubic-bezier(.22,.8,.24,1) backwards; }
+  .overlay.closing { animation:ovFadeOut .2s ease both; pointer-events:none; }
+  .overlay.closing .ov-head, .overlay.closing .ov-foot, .overlay.closing .ov-body { animation:none; }
+  @keyframes ovFade { from { opacity:0; } }
+  @keyframes ovFadeOut { to { opacity:0; } }
+  @keyframes ovHead { from { transform:translateY(-14px); } }
+  @keyframes ovFoot { from { transform:translateY(14px); } }
+  @keyframes ovBody { from { transform:translateY(16px); opacity:0; } }
+  /* Смена периода: прежний график угасает, новый проявляется слева направо из лёгкой дымки. */
+  #stats > div, .plot svg { transition:opacity .15s ease; }
+  .hist-swap #stats > div, .hist-swap .plot svg { opacity:.2; }
+  .hist-reveal .plot svg { animation:histReveal .62s cubic-bezier(.22,.8,.24,1) both; }
+  .hist-reveal #stats > div { animation:histFade .42s ease both; }
+  @keyframes histReveal { from { opacity:0; filter:blur(4px); clip-path:inset(0 35% 0 0); } to { opacity:1; filter:blur(0); clip-path:inset(0 -4% 0 0); } }
+  @keyframes histFade { from { opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { #stats > div, .plot svg { transition:none; } .hist-swap #stats > div, .hist-swap .plot svg { opacity:1; } .hist-reveal .plot svg, .hist-reveal #stats > div { animation:none; } }
+  /* График на весь экран: блок плавно вырастает из своего места на странице и возвращается обратно. */
+  ::view-transition-group(wc-chart) { animation-duration:.36s; animation-timing-function:cubic-bezier(.22,.8,.24,1); }
+  ::view-transition-old(wc-chart), ::view-transition-new(wc-chart) { height:100%; animation-duration:.26s; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration:.2s; }
+  @supports not (view-transition-name:none) { .chart.fs { animation:ovBody .3s cubic-bezier(.22,.8,.24,1) both; } }
+  @media (prefers-reduced-motion:reduce) {
+    .overlay, .overlay .ov-head, .overlay .ov-foot, .overlay .ov-body, .overlay.closing, .chart.fs { animation:none; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none; }
+  }
+  .ov-head { padding:14px 28px; background:var(--panel); border-bottom:1px solid var(--line); flex:none; }
+  .ov-head h1 { margin:0; font-size:26px; font-weight:600; }
+  .ov-body { flex:1; overflow:auto; padding:22px 28px; }
+  .ov-body[hidden] { display:none; }
+  .ov-body section { max-width:1244px; margin:0 auto 18px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px 20px; box-shadow:var(--shadow); }
+  .ov-body h2 { margin-bottom:6px; }
+  .note { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .field { display:block; margin:10px 0; color:var(--muted); font-size:13px; }
+  .field input { display:block; width:100%; margin-top:4px; font-size:15px; color:var(--text); }
+  .check { display:flex; align-items:center; gap:8px; margin:10px 0; }
+  .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; }
+  .filebtn { display:inline-block; border:1px solid var(--ghost-border); border-radius:8px; padding:5px 11px; cursor:pointer; }
+  .filebtn:hover { background:var(--line); } .filebtn:focus-within { outline:2px solid var(--s1); outline-offset:2px; }
+  .filebtn input { position:absolute; opacity:0; width:1px; height:1px; }
+  .field input[type=range] { padding:0; accent-color:var(--s1); }
+  /* Колонки заполняются сверху вниз; строка и связанные с ней поля не разрываются между колонками. */
+  .rows { columns:2 400px; column-gap:40px; }
+  .rows > * { break-inside:avoid; }
+  .frow { display:grid; grid-template-columns:minmax(0,1fr) 190px; gap:6px 16px; align-items:center; padding:9px 0; border-top:1px solid var(--line); }
+  .frow.wide { grid-template-columns:minmax(0,1fr) minmax(0,340px); }
+  .rows.devrows { columns:2 620px; }
+  .devrows .frow.wide { grid-template-columns:minmax(150px,1fr) minmax(0,380px); }
+  .flabel { font-size:14px; color:var(--text); }
+  .flabel small, .pdef { display:block; margin-top:2px; font-size:12.5px; color:var(--muted); }
+  .fctl { display:flex; align-items:center; gap:8px; min-width:0; }
+  .fctl input[type=number], .fctl input[type=text], .fctl input[type=password], .fctl select { flex:1 1 auto; width:100%; font-size:15px; }
+  .fctl input[type=range] { flex:1 1 auto; accent-color:var(--s1); }
+  .fctl .unit { flex:none; min-width:30px; color:var(--muted); font-size:13px; }
+  .rows .check { margin:12px 0 4px; }
+  #bgStatus:empty { display:none; }
+  /* Неактивное поле (его включает переключатель или флажок выше) - серое целиком: подпись, пояснение, поле, единицы. */
+  input:disabled, select:disabled { color:var(--muted); cursor:not-allowed; }
+  .fctl input[type=range]:disabled { accent-color:var(--muted); }
+  .frow:has(.fctl :is(input, select):disabled) > * { opacity:.45; transition:opacity .25s; }
+  .frow:has(.fctl :is(input, select):disabled) .flabel, .frow:has(.fctl :is(input, select):disabled) .pdef.changed { color:var(--muted); }
+  @media (max-width:640px) { .frow, .frow.wide { grid-template-columns:1fr; } }
+  .unlock { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.55); }
+  .unlock[hidden] { display:none; }
+  .unlockcard { width:min(400px,100%); margin:0; }
+  .unlockcard h2 { margin:0 0 6px; font-size:18px; font-weight:500; text-align:center; }
+  .unlockcard input { width:100%; box-sizing:border-box; margin:10px 0 6px; }
+  .unlockcard .row { display:flex; gap:8px; margin-top:12px; }
+  .pdef.changed { color:var(--s1); }
+  .ov-foot { flex:none; display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 28px; background:var(--panel); border-top:1px solid var(--line); }
+  .linkform { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .linkform input { flex:1 1 220px; }
+  .err { color:var(--bad); font-size:13px; }
+  .okc { color:var(--ok); } .badc { color:var(--bad); }
+  .tag { font-size:12px; color:var(--warn); margin-left:8px; }
+  #linklist { margin-top:12px; }
+  #linklist td { text-align:left; } #linklist td:last-child { text-align:right; }
+  #linklist tr.gone td:not(:last-child) { text-decoration:line-through; opacity:.6; }
+  .doneitem { padding:10px 0; border-top:1px solid var(--line); }
+  .doneitem input { width:100%; margin:6px 0; font-size:13px; }
+  @media (max-width:640px) { .ov-head, .ov-body, .ov-foot { padding-left:16px; padding-right:16px; } .ov-body section { padding:14px; } #linklist td { display:block; border:0; padding:2px 0; text-align:left !important; } #linklist tr { display:block; border-top:1px solid var(--line); padding:8px 0; } }
+  footer { margin-top:30px; color:var(--muted); font-size:13px; }
+  .credit { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px 12px; margin-top:30px; padding:14px 18px; font-size:15px; }
+  .credit img, .credit svg { width:40px; height:40px; flex:none; }
+  .credit .lg-house { fill:none; stroke:var(--text); stroke-width:22; stroke-linecap:round; stroke-linejoin:round; }
+  .credit .lg-trace { fill:none; stroke:var(--text); stroke-width:18; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+  .credit .lg-win rect { fill:var(--text); }
+  @media (max-width:640px) { .dialtile { grid-column:1 / -1; } .dialrow { display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline; } .lincol { display:contents; } .dialsub { flex:1 1 0; min-width:0; } .lin { flex:0 0 100%; } .dialrow .value { font-size:30px; } .lin span { line-height:26px; } .linbar { height:30px; } .lintrk, .linbnd { top:10px; } .lincur, .lincurglow { top:27px; } .linknob { top:13px; } .linknob i { width:20px; height:20px; } .seg { display:flex; width:100%; } .seg button { flex:1 1 auto; padding:6px 4px; font-size:13.5px; white-space:nowrap; } .histnav button { padding:6px 12px; font-size:13.5px; } header { padding:12px 16px; } header h1 { font-size:21px; } main { padding:16px 16px 40px; } .tile .value { font-size:28px; } }
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<header>
+  <div class="htitle">
+    <h1 id="pageTitle">Винный погреб</h1>
+  </div>
+  <div class="hacts">
+    <span class="pill" id="link"><span class="dot" id="linkdot"></span><span id="linktext">Связь…</span></span>
+    <button id="openSettings" class="adminonly" type="button">Настройки</button>
+    <button id="openParams" class="adminonly" type="button">Параметры</button>
+    <button id="fullPage" type="button"></button>
+    <button id="theme" type="button">Сменить тему</button>
+  </div>
+</header>
+<main>
+  <div class="alerts" id="alerts" role="status"></div>
+  <div class="tiles">
+    <div class="card tile dialtile"><div class="label">Температура</div><div class="dialrow"><div class="value" id="t"><span>–</span></div><div class="lincol"><div class="small muted dialsub" id="tsub">&nbsp;</div><div class="lin" id="tDial"></div></div></div><div class="dialacts" id="tActs"><div class="dialactsin"></div></div></div>
+    <div class="card tile dialtile"><div class="label">Влажность</div><div class="dialrow"><div class="value" id="h"><span>–</span></div><div class="lincol"><div class="small muted dialsub" id="hsub">&nbsp;</div><div class="lin" id="hDial"></div></div></div><div class="dialacts" id="hActs"><div class="dialactsin"></div></div></div>
+    <div class="card tile"><div class="label">Режим</div><div class="value word" id="mode">–</div><div class="small muted" id="modesub">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Компрессор</div><div class="value word" id="comp">–</div><div class="small muted" id="compsub">&nbsp;</div></div>
+  </div>
+
+  <div class="sec">
+    <h2>История</h2>
+    <span class="histnav" id="histNav" hidden><span class="small muted" id="histSpan"></span><button type="button" id="histNow">К текущему</button></span>
+    <div class="seg" id="ranges" role="group" aria-label="Период">
+      <button type="button" data-r="1h" aria-pressed="false">1 час</button>
+      <button type="button" data-r="3h" aria-pressed="false">3 часа</button>
+      <button type="button" data-r="6h" aria-pressed="false">6 часов</button>
+      <button type="button" data-r="24h" aria-pressed="true">Сутки</button>
+      <button type="button" data-r="7d" aria-pressed="false">Неделя</button>
+      <button type="button" data-r="30d" aria-pressed="false">Месяц</button>
+    </div>
+  </div>
+  <div class="card stats" id="stats"></div>
+  <div class="charts" id="charts" style="margin-top:12px"></div>
+
+  <div class="sec"><h2>Сейчас</h2></div>
+  <div class="two">
+    <div class="card"><h3>Датчики</h3><table id="sensors"></table><h3 class="syshead">Снаружи (онлайн данные)</h3><table id="outdoor"></table></div>
+    <div class="card"><h3>Оборудование</h3><table id="relays"></table><h3 class="syshead" id="syshead">Система</h3><table id="sysinfo"></table></div>
+  </div>
+
+  <!--credit--><div class="card credit">
+    <svg viewBox="185 140 460 560" aria-hidden="true">
+      <path class="lg-house" d="M206 380L438 168q10-9 20 0L626 320M206 380h66q11 0 11 11v172q0 30 30 30h104"/>
+      <path class="lg-trace" d="M448 280v200l100 90v108M365 398v82l107 98v60"/>
+      <circle class="lg-trace" cx="448" cy="260" r="19"/><circle class="lg-trace" cx="365" cy="378" r="19"/><circle class="lg-trace" cx="472" cy="658" r="19"/>
+      <g class="lg-win"><rect x="508" y="360" width="35" height="35"/><rect x="553" y="360" width="35" height="35"/><rect x="508" y="405" width="35" height="35"/><rect x="553" y="405" width="35" height="35"/></g>
+    </svg>
+    <span>SmartHouseGuide</span><span class="muted">© 2026</span>
+  </div><!--/credit-->
+
+</main>
+<div class="overlay adminonly" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="ov-head"><h1 id="settingsTitle">Настройки</h1></div>
+  <div class="ov-body" id="settingsForm">
+    <section>
+      <h2>Оформление</h2>
+      <label class="frow wide"><span class="flabel">Заголовок</span><span class="fctl"><input type="text" id="lookTitle" maxlength="60" placeholder="Винный погреб"></span></label>
+      <div class="frow wide"><span class="flabel">Фон<small id="bgStatus" role="status"></small></span><span class="fctl"><label class="filebtn"><input type="file" id="bgFile" accept="image/*">Выбрать картинку</label><button type="button" id="bgRemove">Убрать</button></span></div>
+      <label class="check"><input type="checkbox" id="bgBlurOn"> Размывать фон</label>
+      <label class="frow wide"><span class="flabel">Сила размытия</span><span class="fctl"><input type="range" id="bgBlur" min="1" max="40"><span class="unit" id="bgBlurValue"></span></span></label>
+      <label class="check"><input type="checkbox" id="smoothOn"> Сглаживать графики</label>
+      <label class="frow wide"><span class="flabel">Степень сглаживания</span><span class="fctl"><input type="range" id="smooth" min="1" max="10"><span class="unit" id="smoothValue"></span></span></label>
+    </section>
+    <section>
+      <h2>Уведомления в Telegram</h2>
+      <label class="check"><input type="checkbox" id="tgEnabled"> Отправлять тревоги</label>
+      <label class="frow wide"><span class="flabel">Подпись сообщений</span><span class="fctl"><input type="text" id="tgLabel" maxlength="60"></span></label>
+      <label class="frow wide"><span class="flabel">Токен бота</span><span class="fctl"><input type="password" id="tgToken" autocomplete="off" spellcheck="false"></span></label>
+      <label class="frow wide"><span class="flabel">Получатели<small>ID чатов через запятую</small></span><span class="fctl"><input type="text" id="tgChats" spellcheck="false" inputmode="numeric"></span></label>
+      <label class="frow wide"><span class="flabel">Прокси</span><span class="fctl"><input type="password" id="tgProxy" autocomplete="off" spellcheck="false"></span></label>
+      <label class="check"><input type="checkbox" id="tgNoProxy"> Без прокси</label>
+      <div class="row"><button type="button" id="tgTest">Отправить проверку</button><span class="small" id="tgResult" role="status"></span></div>
+    </section>
+    <section>
+      <h2>Доступ на просмотр</h2>
+      <p class="note">Только показания и графики, без входа в Wiren Board.</p>
+      <div class="linkform">
+        <input type="text" id="linkname" maxlength="60" placeholder="Для кого ссылка" aria-label="Для кого ссылка">
+        <select id="linkdays" aria-label="Срок действия">
+          <option value="1">На сутки</option>
+          <option value="7">На неделю</option>
+          <option value="30" selected>На месяц</option>
+          <option value="365">На год</option>
+          <option value="0">Бессрочно</option>
+        </select>
+        <button type="button" id="linkadd">Добавить ссылку</button>
+      </div>
+      <table id="linklist"></table>
+    </section>
+  </div>
+  <div class="ov-body" id="settingsDone" hidden>
+    <section>
+      <h2>Новые ссылки</h2>
+      <p class="note">Скопируйте их сейчас: повторно они показаны не будут.</p>
+      <div id="doneLinks"></div>
+    </section>
+  </div>
+  <div class="ov-foot">
+    <div class="err" id="settingsErr" role="alert" hidden></div>
+    <span class="spacer"></span>
+    <button type="button" id="settingsCancel">Отмена</button>
+    <button type="button" class="primary" id="settingsSave">Сохранить</button>
+    <button type="button" class="primary" id="settingsFinish" hidden>Готово</button>
+  </div>
+</div>
+<div class="overlay adminonly" id="params" role="dialog" aria-modal="true" aria-labelledby="paramsTitle" hidden>
+  <div class="ov-head"><h1 id="paramsTitle">Параметры</h1></div>
+  <div class="ov-body">
+    <section>
+      <h2>Уставки</h2>
+      <label class="check"><input type="checkbox" id="clEnabled"> Установка включена</label>
+      <div class="rows">
+      <label class="frow"><span class="flabel">Гистерезис температуры</span><span class="fctl"><input type="number" id="clTempHysteresis" min="0.1" max="3" step="0.1"><span class="unit">± °C</span></span></label>
+      <label class="frow"><span class="flabel">Гистерезис влажности</span><span class="fctl"><input type="number" id="clHumHysteresis" min="1" max="15" step="0.5"><span class="unit">± %</span></span></label>
+      </div>
+    </section>
+    <section>
+      <h2>Присутствие</h2>
+      <p class="note">Определяется по датчику движения. Шум и свет только уточняют начало и конец посещения.</p>
+      <div class="rows">
+      <label class="frow"><span class="flabel">Порог датчика движения<small>Без людей обычно 8–15</small></span><span class="fctl"><input type="number" id="prThreshold" min="1" max="5000" step="1"><span class="unit"></span></span></label>
+      <label class="frow"><span class="flabel">Объединять посещения с паузой до</span><span class="fctl"><input type="number" id="prMerge" min="0" max="3600" step="1"><span class="unit">с</span></span></label>
+      </div>
+      <div class="rows">
+        <div>
+          <label class="check"><input type="checkbox" id="prUseSound"> Учитывать шум</label>
+          <label class="frow"><span class="flabel">Порог шума<small>Вентилятор — до 51 дБ</small></span><span class="fctl"><input type="number" id="prSound" min="20" max="130" step="1"><span class="unit">дБ</span></span></label>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="prUseLight"> Учитывать освещённость</label>
+          <label class="frow"><span class="flabel">Порог освещённости<small>Без света — 0</small></span><span class="fctl"><input type="number" id="prLight" min="0.1" max="100000" step="0.1"><span class="unit">лк</span></span></label>
+        </div>
+      </div>
+    </section>
+    <div id="paramsForm"></div>
+    <div id="devicesForm"></div>
+  </div>
+  <div class="ov-foot">
+    <div class="err" id="paramsErr" role="alert" hidden></div>
+    <span class="spacer"></span>
+    <button type="button" id="paramsReset">Всё по умолчанию</button>
+    <button type="button" id="paramsCancel">Отмена</button>
+    <button type="button" class="primary" id="paramsSave">Сохранить</button>
+  </div>
+</div>
+<div class="unlock adminonly" id="unlock" role="dialog" aria-modal="true" aria-labelledby="unlockTitle" hidden>
+  <form class="card unlockcard" id="unlockForm">
+    <h2 id="unlockTitle">Введите пароль администратора</h2>
+    <input type="text" autocomplete="username" value="Администратор" hidden>
+    <input type="password" id="unlockPw" autocomplete="current-password" aria-label="Пароль администратора">
+    <div class="err" id="unlockErr" role="alert" hidden></div>
+    <div class="row"><span class="spacer"></span><button type="button" id="unlockCancel">Отмена</button><button type="submit" class="primary" id="unlockGo">Войти</button></div>
+  </form>
+</div>
+<script>
+(function () {
+  'use strict';
+  var RU = { d: new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit' }), t: new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var range = '24h', hist = null, state = null;
+  try { var r = localStorage.getItem('winecellar-range'); if (r && document.querySelector('[data-r="' + r + '"]')) range = r; } catch (e) {}
+
+  function plural(n, one, few, many) {
+    var a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b > 1 && b < 5) return few;
+    return b === 1 ? one : many;
+  }
+  function comma(v, digits) { return Number(v).toFixed(digits).replace('.', ','); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function svg(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function stamp(ms, withDate) { var d = new Date(ms); return (withDate ? RU.d.format(d) + ' ' : '') + RU.t.format(d); }
+  function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
+  function on(v) { return v === '1' || v === 'true'; }
+  function duration(ms) {
+    var m = Math.round(ms / 60000);
+    if (m < 60) return m + ' мин';
+    var h = Math.floor(m / 60);
+    if (h < 48) return h + ' ч ' + (m % 60) + ' мин';
+    var d = Math.floor(h / 24);
+    return d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' + (h % 24) + ' ч';
+  }
+
+  /* ===== Регуляторы уставок. Перетаскивание только готовит значение, в контроллер оно уходит по кнопке. ===== */
+  var DIALS = {
+    t: { cell: 'TargetTemp', min: 10, max: 16, step: 0.1, digits: 1, unit: ' °C' },
+    h: { cell: 'TargetHum', min: 60, max: 80, step: 1, digits: 0, unit: ' %' }
+  };
+  function dialPos(d, v) { return (Math.max(d.min, Math.min(d.max, v)) - d.min) / (d.max - d.min) * 100; }
+  function buildDial(id) {
+    var d = DIALS[id], box = $(id + 'Dial');
+    var bar = el('div', 'linbar');
+    bar.appendChild(el('div', 'lintrk'));
+    d.band = el('div', 'linbnd'); bar.appendChild(d.band);
+    d.curGlow = el('div', 'lincurglow'); bar.appendChild(d.curGlow);
+    d.cur = el('div', 'lincur'); bar.appendChild(d.cur);
+    d.handle = el('div', 'linknob' + (VIEW ? ' readonly' : '')); d.handle.appendChild(el('i'));
+    bar.appendChild(d.handle);
+    box.appendChild(el('span', '', comma(d.min, 0))); box.appendChild(bar); box.appendChild(el('span', '', comma(d.max, 0)));
+    d.svg = box;
+    if (VIEW) return;
+    d.handle.tabIndex = 0;
+    d.handle.setAttribute('role', 'slider');
+    d.handle.setAttribute('aria-valuemin', d.min);
+    d.handle.setAttribute('aria-valuemax', d.max);
+    d.handle.setAttribute('aria-label', d.cell === 'TargetTemp' ? 'Уставка температуры' : 'Уставка влажности');
+    d.hit = d.handle;
+    d.handle.addEventListener('pointerdown', function (e) { e.preventDefault(); d.dragging = true; d.handle.setPointerCapture(e.pointerId); d.handle.focus(); });
+    d.handle.addEventListener('pointermove', function (e) {
+      if (!d.dragging) return;
+      var r = bar.getBoundingClientRect();
+      setPending(id, d.min + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (d.max - d.min));
+    });
+    var end = function () { d.dragging = false; };
+    d.handle.addEventListener('pointerup', end);
+    d.handle.addEventListener('pointercancel', end);
+    d.handle.addEventListener('keydown', function (e) {
+      var dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+      if (dir) { e.preventDefault(); setPending(id, (dialValue(d) || d.min) + dir * d.step); }
+      else if (e.key === 'Enter' && d.pending !== null) { e.preventDefault(); applyPending(id); }
+      else if (e.key === 'Escape' && d.pending !== null) { e.preventDefault(); cancelPending(id); }
+    });
+    var acts = $(id + 'Acts').firstChild;
+    d.errBox = el('div', 'err'); d.errBox.hidden = true;
+    d.okBtn = el('button', 'primary', 'Применить'); d.okBtn.type = 'button';
+    d.noBtn = el('button', '', 'Отмена'); d.noBtn.type = 'button';
+    d.okBtn.addEventListener('click', function () { applyPending(id); });
+    d.noBtn.addEventListener('click', function () { cancelPending(id); });
+    acts.appendChild(d.noBtn); acts.appendChild(d.okBtn); acts.appendChild(d.errBox);
+  }
+  function dialValue(d) { return d.pending !== null && d.pending !== undefined ? d.pending : d.saved; }
+  function setPending(id, value) {
+    var d = DIALS[id], n = Math.round(value / d.step) * d.step;
+    n = +Math.max(d.min, Math.min(d.max, n)).toFixed(d.digits);
+    d.pending = n === d.saved ? null : n;
+    d.sentAt = 0;
+    if (d.errBox) d.errBox.hidden = true;
+    drawDial(id);
+  }
+  function cancelPending(id) { var d = DIALS[id]; d.pending = null; d.sentAt = 0; if (d.errBox) d.errBox.hidden = true; drawDial(id); }
+  function applyPending(id) {
+    var d = DIALS[id], body = {}, value = d.pending;
+    if (value === null || d.sentAt) return;
+    body[d.cell] = value;
+    d.okBtn.disabled = d.noBtn.disabled = true;
+    d.errBox.hidden = true;
+    postJson('api/settings', { climate: body }).then(function () {
+      d.sentAt = Date.now();
+      loadState();
+    }).catch(function (x) { d.errBox.textContent = x.message || 'Не удалось применить'; d.errBox.hidden = false; })
+      .then(function () { d.okBtn.disabled = d.noBtn.disabled = false; drawDial(id); });
+  }
+  function drawDial(id) {
+    var d = DIALS[id], target = dialValue(d), sub = $(id + 'sub'), hyst = d.hyst;
+    if (target === null || target === undefined) { swapText(sub, '\u00a0'); d.handle.style.display = 'none'; d.band.style.width = '0'; return; }
+    d.handle.style.display = '';
+    d.handle.style.left = dialPos(d, target) + '%';
+    var from = hyst ? dialPos(d, target - hyst) : 0, to = hyst ? dialPos(d, target + hyst) : 0;
+    d.band.style.left = from + '%'; d.band.style.width = (to - from) + '%';
+    var curWidth = d.current === null || d.current === undefined ? '0' : dialPos(d, d.current) + '%';
+    d.cur.style.width = curWidth; d.curGlow.style.width = curWidth;
+    var pending = d.pending !== null && d.pending !== undefined;
+    d.handle.classList.toggle('pending', pending);
+    sub.classList.toggle('pending', pending);
+    swapText(sub, (pending ? (d.sentAt ? 'Применяю ' : 'Новая уставка ') : 'Уставка ') + comma(target, d.digits) + (hyst ? ' ± ' + comma(hyst, d.digits === 0 ? 0 : 1) : '') + d.unit);
+    if (d.hit) {
+      d.handle.setAttribute('aria-valuenow', target);
+      var acts = $(id + 'Acts');
+      acts.classList.toggle('open', (pending && !d.sentAt) || (d.errBox && !d.errBox.hidden));
+    }
+  }
+  function renderDial(id, current, target, hyst) {
+    var d = DIALS[id];
+    if (!d.svg) { d.pending = null; d.sentAt = 0; buildDial(id); }
+    d.current = current; d.saved = target; d.hyst = hyst;
+    if (d.sentAt) {
+      // Значение применено, когда контроллер показал его сам.
+      if (target === d.pending) { d.pending = null; d.sentAt = 0; }
+      else if (Date.now() - d.sentAt > 20000) {
+        d.pending = null; d.sentAt = 0;
+        if (d.errBox) { d.errBox.textContent = 'Контроллер не подтвердил новую уставку'; d.errBox.hidden = false; }
+      }
+    } else if (d.pending === target) d.pending = null;
+    drawDial(id);
+  }
+
+  /* ===== Погода снаружи ===== */
+  // Время прогноза приходит как "ЧЧ:ММ ДД/ММ/ГГГГ", показываем "ЧЧ:ММ ДД.ММ.ГГГГ".
+  function weatherTime(text) {
+    var m = /^(\d\d:\d\d) (\d\d)\/(\d\d)\/(\d{4})$/.exec(text || '');
+    return m ? m[1] + ' ' + m[2] + '.' + m[3] + '.' + m[4] : null;
+  }
+  function renderOutdoor(w) {
+    // Без свежих данных - прочерки: устаревшие значения выглядели бы как текущие.
+    if (!on(w.WeatherOk)) { fill($('outdoor'), [['Температура', '—'], ['Влажность', '—'], ['Осадки', '—'], ['Прогноз осадков', '—']]); return; }
+    var t = num(w.OutdoorTemp), h = num(w.OutdoorHumidity);
+    var wet = on(w.SnowfallNow) || on(w.ShowersNow) || on(w.RainNow);
+    var now = w.PrecipNow || (on(w.SnowfallNow) ? 'Идёт снег' : on(w.ShowersNow) ? 'Идёт ливень' : on(w.RainNow) ? 'Идёт дождь' : 'нет');
+    var start = weatherTime(w.PrecipStart), end = weatherTime(w.PrecipEnd), forecast;
+    if (start) forecast = 'с ' + start + (end ? ' до ' + end : '');
+    else if (wet && end) forecast = 'до ' + end;
+    else forecast = 'не ожидаются';
+    fill($('outdoor'), [['Температура', t === null ? '—' : comma(t, 1) + '°C'], ['Влажность', h === null ? '—' : comma(h, 0) + '%'], ['Осадки', now], ['Прогноз осадков', forecast]]);
+  }
+
+  /* ===== Текущее состояние ===== */
+  // Все состояния компрессора в логике управления. Запуск и прогрев картера контроллер сообщает только в Status.
+  // Таймеры задержек: сервис присылает остаток в секундах, страница отсчитывает его каждую секунду.
+  var TIMERS = ['StartupLeftSec', 'CompressorWaitSec', 'CompressorHoldSec', 'PurgeLeftSec', 'MainsReturnSec'], deadlines = {}, lastValues = null;
+  function setTimers(v) { TIMERS.forEach(function (k) { var n = num(v[k]); deadlines[k] = n ? Date.now() + n * 1000 : null; }); }
+  function timeLeft(k) {
+    if (!deadlines[k]) return null;
+    var s = Math.max(0, Math.ceil((deadlines[k] - Date.now()) / 1000)), m = Math.floor(s / 60);
+    return m ? m + ' мин ' + (s % 60) + ' с' : s + ' с';
+  }
+  function withTimer(text, k, join) { var t = timeLeft(k); return t ? text + (join || ', ещё ') + t : text; }
+  // Подписи плиток с таймерами: перерисовываются каждую секунду между обновлениями состояния.
+  function renderTimed(v) {
+    swapText($('modesub'), on(v.EarlyHumidifying) ? 'Раннее увлажнение' : on(v.Humidifying) ? 'Идёт увлажнение'
+      : on(v.IdleHumFan) ? 'Поддержание влажности' : on(v.PurgeActive) ? withTimer('Идёт продувка', 'PurgeLeftSec') : ' ');
+    var comp = compressorState(v), fan = num(v.Fan010);
+    swapText($('comp'), comp[0]);
+    swapText($('compsub'), comp[1] || (on(v.FanRelay) && fan !== null ? 'Вентилятор ' + comma(fan, 0) + ' %' : 'Вентилятор выключен'));
+  }
+  function compressorState(v) {
+    var status = String(v.Status || ''), wanted = on(v.CoolingActive) || on(v.Dehumidifying);
+    if (on(v.OutdoorUnit)) {
+      if (status.indexOf('ЗАПУСК ККБ') >= 0) return ['Запуск', withTimer('Клапан откроется', 'StartupLeftSec', ' через ')];
+      return wanted ? ['Работает', ''] : ['Дорабатывает', withTimer('Минимальное время работы', 'CompressorHoldSec')];
+    }
+    if (on(v.MainsLost)) return ['Выключен', timeLeft('MainsReturnSec') ? withTimer('Сеть есть, пуск', 'MainsReturnSec', ' через ') : 'Нет сетевого питания'];
+    if (!wanted) return ['Выключен', ''];
+    if (status.indexOf('ХОЛОДНО СНАРУЖИ') >= 0) return ['Ожидает', 'Слишком холодно снаружи'];
+    if (status.indexOf('ПРОГРЕВ КАРТЕРА') >= 0) return ['Прогрев', 'Картер прогревается перед пуском'];
+    if (on(v.FreezeProtect)) return ['Защита', 'Испаритель слишком холодный'];
+    if (on(v.SensorFault)) return ['Нет данных', 'Проверьте датчики'];
+    return ['Простаивает', withTimer('Пауза перед пуском', 'CompressorWaitSec')];
+  }
+
+  var FAULTS = [['OutdoorColdBlock', 'Компрессор не запускается: на улице слишком холодно'], ['MainsLost', 'Нет сетевого питания: установка остановлена, контроллер работает от ИБП'], ['UpsLowBattery', 'Низкий заряд ИБП: контроллер скоро выключится'], ['LeakDetected', 'Протечка в поддоне, установка отключена'], ['NoCoolingFault', 'Компрессор включён, а холода нет'], ['CompressorNoStartFault', 'Клапан открыт, а компрессор не работает: конденсатор не греется'],
+    ['CompressorNoStopFault', 'Компрессор не остановился после закрытия клапана: питание ККБ снято'], ['CondenserOverheat', 'Перегрев конденсатора наружного блока'],
+    ['RefrigerantFault', 'Недостаточная холодопроизводительность'], ['SensorFault', 'Нет данных от датчиков'], ['FreezeProtect', 'Сработала защита испарителя от заморозки']];
+  var SENSORS = [['RoomTemp', 'Погреб, температура', '°C', 1], ['RoomHum', 'Погреб, влажность', '%', 0], ['RoomDewPoint', 'Погреб, точка росы', '°C', 1], ['RoomCO2', 'CO₂', ' ppm', 0], ['RoomVOC', 'VOC', ' ppb', 0], ['RoomIlluminance', 'Освещённость', ' лк', 0],
+    ['IntakeTemp', 'Обратка', '°C', 1, 'IntakeHum'], ['SupplyTemp', 'Приток', '°C', 1, 'SupplyHum'], ['EvapTemp', 'Испаритель', '°C', 1], ['CondenserTemp', 'Конденсатор наружного блока', '°C', 1], ['CrankcaseTemp', 'Картер компрессора', '°C', 1, null, true]];
+  // Ячейка - какое устройство за ней стоит: без назначенного устройства строка, линия и плитка не показываются.
+  var CELL_ROLE = { IntakeTemp: 'intake_temp', SupplyTemp: 'supply_temp', CondenserTemp: 'condenser_temp', CrankcaseTemp: 'crankcase_temp',
+    RoomCO2: 'room_co2', RoomVOC: 'room_voc', RoomIlluminance: 'room_illuminance', NozzlesRelay: 'nozzles', HeaterRelay: 'heater',
+    ExhaustRelay: 'exhaust', Crankcase: 'crankcase', LeakDetected: 'leak_input', Fan010: 'fan_speed' };
+  var INSTALLED = null;
+  function shown(key) { var role = CELL_ROLE[key]; return !INSTALLED || !role || INSTALLED[role] !== false; }
+  var RELAYS = [['OutdoorUnit', 'Компрессор'], ['ValveRelay', 'Клапан охлаждения'], ['FanRelay', 'Вентилятор'], ['NozzlesRelay', 'Клапан увлажнения'], ['HeaterRelay', 'ТЭН'], ['ExhaustRelay', 'Вытяжка'], ['Crankcase', 'Подогрев картера']];
+
+  function fill(table, rows) {
+    table.textContent = '';
+    rows.forEach(function (r) { var tr = el('tr'); tr.appendChild(el('td', '', r[0])); tr.appendChild(el('td', '', r[1])); table.appendChild(tr); });
+  }
+  // Смена надписи на плитке: новая проявляется из лёгкого размытия, как графики. Если сменились
+  // только цифры (отсчёт таймера, скорость вентилятора), подпись меняется сразу: мигание каждую секунду утомляет.
+  var calmMotion = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function swapContent(box, key, paint, digits) {
+    if (box.dataset.shown === key) return;
+    var first = box.dataset.shown === undefined;
+    var onlyDigits = !first && box.dataset.shown.replace(/\d+/g, '0') === key.replace(/\d+/g, '0');
+    box.dataset.shown = key;
+    // Текст меняется сразу, анимируется только проявление: в фоновой вкладке анимации стоят, а надпись
+    // всё равно должна быть верной.
+    paint();
+    if (calmMotion || !box.animate || (onlyDigits && !digits)) return;
+    if (box.swapAnim) box.swapAnim.cancel();
+    box.swapAnim = box.animate([{ opacity: 0, filter: 'blur(5px)', transform: 'translateY(4px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+      { duration: first ? 700 : 560, easing: 'cubic-bezier(.22,.8,.24,1)' });
+  }
+  function swapText(box, text) { swapContent(box, text, function () { box.textContent = text; }); }
+  function setValue(id, value, unit) {
+    var box = $(id);
+    swapContent(box, value === null ? '–' : value + ' ' + unit, function () {
+      box.textContent = '';
+      box.appendChild(document.createTextNode(value === null ? '–' : value));
+      if (value !== null && unit) { box.appendChild(document.createTextNode(' ')); box.appendChild(el('small', '', unit)); }
+    }, true);
+  }
+  function renderState() {
+    var s = state, v = s.values;
+    var installed = s.installed || null;
+    if (JSON.stringify(installed) !== JSON.stringify(INSTALLED)) { INSTALLED = installed; renderHistory(); }
+    if (!settingsOpen && s.appearance) { applyLook(savedLook(s.appearance)); applyTitle(s.appearance.title); }
+    var fresh = s.connected && s.age_s !== null && s.age_s < 120;
+    $('linkdot').className = 'dot ' + (fresh ? 'ok' : 'bad');
+    // Надпись короткая, чтобы шапка не прыгала; подробность - в подсказке при наведении.
+    $('linktext').textContent = fresh ? 'На связи' : (s.connected ? 'Нет данных' : 'Нет связи');
+    $('link').title = fresh ? 'Данные обновляются' : (s.connected ? 'Контроллер не обновляет данные' : 'Нет связи с MQTT');
+
+    var box = $('alerts'); box.textContent = '';
+    FAULTS.forEach(function (f) {
+      if (!on(v[f[0]])) return;
+      var a = el('div', 'alert');
+      a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zm-1 7h2v6h-2v-6zm0 7h2v2h-2v-2z" fill="var(--bad)"/></svg>';
+      a.appendChild(el('span', '', f[1]));
+      box.appendChild(a);
+    });
+
+    var t = num(v.RoomTemp), h = num(v.RoomHum), tt = num(v.TargetTemp), th = num(v.TargetHum), ht = num(v.TempHysteresis), hh = num(v.HumHysteresis);
+    setValue('t', t === null ? null : comma(t, 1), '°C');
+    setValue('h', h === null ? null : comma(h, 0), '%');
+    renderDial('t', t, tt, ht);
+    renderDial('h', h, th, hh);
+
+    var enabled = v.SystemEnabled === undefined || on(v.SystemEnabled);
+    var mode = !enabled ? 'Выключено' : on(v.LeakDetected) ? 'Отключено' : on(v.MainsLost) ? 'Нет питания' : on(v.HeatingActive) ? 'Обогрев' : on(v.Dehumidifying) ? 'Осушение' : on(v.CoolingActive) ? 'Охлаждение' : 'Ожидание';
+    swapText($('mode'), mode);
+    setTimers(v); lastValues = v;
+    renderTimed(v);
+
+    var power = v.MainsLost === undefined ? [] : [['Сетевое питание', on(v.MainsLost) ? 'нет, работа от ИБП' : 'есть']].concat(num(v.UpsCharge) === null ? [] : [['Заряд батареи', comma(num(v.UpsCharge), 0) + ' %']]);
+    // У обратки и притока рядом с температурой - влажность воздуха: «11,0°C | 60%».
+    // Необязательный датчик (шестой элемент) без показаний не показываем: его может не быть совсем.
+    fill($('sensors'), SENSORS.filter(function (x) { return shown(x[0]) && (!x[5] || num(v[x[0]]) !== null); }).map(function (x) {
+      var n = num(v[x[0]]), hum = x[4] ? num(v[x[4]]) : null;
+      return [x[1], n === null ? 'нет данных' : comma(n, x[3]) + x[2] + (hum === null ? '' : ' | ' + comma(hum, 0) + '%')];
+    }));
+    renderOutdoor(s.weather || {});
+    // Гостям по ссылке - только питание; загрузку и температуры контроллера видит администратор.
+    var sysRows = [];
+    if (!VIEW && s.system) {
+      var sy = s.system, pct = function (v) { return v === null || v === undefined ? 'нет данных' : comma(v, 0) + ' %'; };
+      sysRows = [['Загрузка процессора', pct(sy.cpu)], ['Использование памяти', pct(sy.memory)],
+        ['Температура процессора', sy.cpu_temp === null || sy.cpu_temp === undefined ? 'нет данных' : comma(sy.cpu_temp, 0) + ' °C'],
+        ['Температура платы', sy.board_temp === null || sy.board_temp === undefined ? 'нет данных' : comma(sy.board_temp, 0) + ' °C']];
+    }
+    sysRows = sysRows.concat(power);
+    $('sysinfo').hidden = $('syshead').hidden = !sysRows.length;
+    fill($('sysinfo'), sysRows);
+    fill($('relays'), RELAYS.filter(function (x) { return shown(x[0]); }).map(function (x) {
+      if (v[x[0]] === undefined) return [x[1], 'нет данных'];
+      if (!on(v[x[0]])) return [x[1], 'выключен'];
+      // У вентилятора рядом с состоянием - текущая скорость, если она регулируется.
+      var speed = x[0] === 'FanRelay' && shown('Fan010') ? num(v.Fan010) : null;
+      return [x[1], 'включён' + (speed === null ? '' : ' | ' + comma(speed, 0) + '%')];
+    })
+      .concat(shown('LeakDetected') ? [['Датчик протечки', v.LeakDetected === undefined ? 'нет данных' : on(v.LeakDetected) ? 'протечка' : 'норма']] : []));
+  }
+  /* ===== Графики ===== */
+  var LINE_CHARTS = [
+    { id: 'temp', title: 'Температура в погребе', unit: '°C', digits: 1, sync: ['hum'], band: ['TargetTemp', 'TempHysteresis'], lines: [{ key: 'RoomTemp', name: 'Температура', color: '--s1' }] },
+    { id: 'hum', title: 'Влажность в погребе', unit: '%', digits: 0, sync: ['temp'], band: ['TargetHum', 'HumHysteresis'], lines: [{ key: 'RoomHum', name: 'Влажность', color: '--s1' }] },
+    { id: 'air', title: 'Воздух и испаритель', unit: '°C', digits: 1, lines: [{ key: 'SupplyTemp', name: 'Приток', color: '--s2' }, { key: 'IntakeTemp', name: 'Обратка', color: '--s1' }, { key: 'EvapTemp', name: 'Испаритель', color: '--s3', dash: true }, { key: 'OutdoorTemp', name: 'Снаружи', color: '--muted', dash: true, average: true, hold: true }] },
+    { id: 'co2', title: 'CO₂ и VOC', digits: 0, presence: true, lines: [{ key: 'RoomCO2', name: 'CO₂', unit: ' ppm', color: '--s1' }, { key: 'RoomVOC', name: 'VOC', unit: ' ppb', color: '--s2' }] }
+  ];
+  var ALL_ROWS = [['OutdoorUnit', 'Компрессор'], ['FanRelay', 'Вентилятор'], ['NozzlesRelay', 'Увлажнение'], ['HeaterRelay', 'ТЭН'], ['ExhaustRelay', 'Вытяжка'], ['Crankcase', 'Картер']];
+  var ROWS = ALL_ROWS;
+  LINE_CHARTS.forEach(function (d) { d.all = d.lines; });
+  // Линии и строки только для назначенных устройств; график без единой линии не показывается.
+  function applyInstalled() {
+    ROWS = ALL_ROWS.filter(function (r) { return shown(r[0]); });
+    LINE_CHARTS.forEach(function (d) {
+      d.lines = d.all.filter(function (l) { return shown(l.key); });
+      if (built[d.id]) built[d.id].card.hidden = !d.lines.length;
+    });
+  }
+  var built = {};
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function niceTicks(lo, hi, want) {
+    var raw = (hi - lo) / want || 1, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), n = raw / mag;
+    var step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag, out = [];
+    for (var v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(6));
+    return out;
+  }
+  function timeTicks(a, b, w) {
+    var hour = 3600000, opts = [hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour, 24 * hour, 48 * hour, 96 * hour, 168 * hour];
+    var step = opts[opts.length - 1];
+    for (var i = 0; i < opts.length; i++) if ((b - a) / opts[i] <= Math.max(3, w / 90)) { step = opts[i]; break; }
+    var off = new Date(a).getTimezoneOffset() * 60000, out = [];
+    for (var t = Math.ceil((a - off) / step) * step + off; t <= b; t += step) out.push(t);
+    return { ticks: out, withDate: step >= 24 * hour };
+  }
+  function shell(id, title) {
+    var card = el('div', 'card chart'), plot = el('div', 'plot'), tip = el('div', 'tip');
+    var head = el('div', 'head'), slot = el('span', 'slot'), btn = el('button', 'expand');
+    btn.type = 'button';
+    head.appendChild(el('h3', '', title)); head.appendChild(slot); head.appendChild(btn);
+    card.appendChild(head);
+    btn.addEventListener('click', function () { if (fullId === id) closeFull(); else openFull(id); });
+    var legend = el('div', 'legend'); card.appendChild(legend);
+    plot.appendChild(tip); card.appendChild(plot);
+    var det = el('details'); det.appendChild(el('summary', '', 'Показать таблицей')); var wrap = el('div', 'tablewrap'); det.appendChild(wrap); card.appendChild(det);
+    $('charts').appendChild(card);
+    built[id] = { plot: plot, tip: tip, legend: legend, wrap: wrap, card: card, btn: btn, slot: slot, det: det };
+    labelExpand(built[id], false);
+    return built[id];
+  }
+  /* ===== Один график на весь экран, поверх страницы ===== */
+  var fullId = null, rangesHome = $('ranges').parentNode;
+  var ICON_OPEN = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  var ICON_CLOSE = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  function labelExpand(c, open) {
+    c.btn.innerHTML = open ? ICON_CLOSE : ICON_OPEN;
+    c.btn.appendChild(document.createTextNode(open ? 'Свернуть' : 'На весь экран'));
+    c.btn.setAttribute('aria-expanded', String(open));
+  }
+  function applyFull(id) {
+    if (fullId) {
+      var was = built[fullId];
+      was.card.classList.remove('fs'); labelExpand(was, false);
+      rangesHome.appendChild($('histNav'));
+      rangesHome.appendChild($('ranges'));
+    }
+    fullId = id;
+    document.body.classList.toggle('fsopen', !!id);
+    if (id) {
+      var c = built[id];
+      c.card.classList.add('fs'); labelExpand(c, true);
+      c.slot.appendChild($('histNav'));
+      c.slot.appendChild($('ranges'));
+      c.card.scrollTop = 0;
+      c.btn.focus();
+    }
+    renderHistory();
+    if (!id && lastFocus) { lastFocus.focus(); lastFocus.scrollIntoView({ block: 'nearest' }); lastFocus = null; }
+  }
+  var lastFocus = null;
+  // Запись в истории браузера: на телефоне кнопка «Назад» сворачивает график, а не уходит со страницы.
+  function openFull(id) {
+    lastFocus = built[id].btn;
+    if (fullId) { animateFull(id); return; }
+    try { history.pushState({ winecellarFull: id }, ''); } catch (e) {}
+    animateFull(id);
+  }
+  var pendingFull = null;
+  function animateFull(id) {
+    if (pendingFull) pendingFull();  // прошлое переключение ещё не применилось
+    var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    var card = built[id || fullId].card, done = false;
+    if (!document.startViewTransition || reduced) { applyFull(id); return; }
+    // Анимация только украшает: если браузер не отрисует кадр (скрытая вкладка), состояние всё равно применится.
+    var run = function () { if (done) return; done = true; pendingFull = null; applyFull(id); };
+    pendingFull = run;
+    Object.keys(built).forEach(function (k) { built[k].card.style.viewTransitionName = ''; });
+    card.style.viewTransitionName = 'wc-chart';
+    var clear = function () { card.style.viewTransitionName = ''; };
+    var tr = document.startViewTransition(run);
+    tr.ready.catch(function () {});
+    tr.updateCallbackDone.catch(function () {});
+    tr.finished.then(clear, clear);
+    setTimeout(run, 300);
+  }
+  function closeFull() {
+    if (!fullId) return;
+    if (history.state && history.state.winecellarFull) history.back();
+    else animateFull(null);
+  }
+  window.addEventListener('popstate', function () { if (fullId) animateFull(null); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fullId) closeFull(); });
+  // Свободная высота: весь экран минус заголовок, легенда и таблица под графиком.
+  function fullHeight(c, normal) {
+    if (!c.card.classList.contains('fs')) return normal;
+    var top = c.plot.getBoundingClientRect().top - c.card.getBoundingClientRect().top + c.card.scrollTop;
+    return Math.max(normal, c.card.clientHeight - top - c.det.offsetHeight - 44);
+  }
+  /* Сдвиг шкалы перетаскиванием. Месяц показывает всю глубину, его не сдвигаем. */
+  var viewEnd = null, panning = false;
+  var PAN_DEPTH = 30 * 86400000;
+  function attachPan(s, W, left, right) {
+    s.addEventListener('pointerdown', function (e) {
+      if (range === '30d' || !hist || e.button) return;
+      var startX = e.clientX, id = e.pointerId, box = s.getBoundingClientRect(), moved = 0;
+      var plots = function () { return document.querySelectorAll('.plot svg'); };
+      var scale = W / box.width;
+      function move(ev) {
+        moved = ev.clientX - startX;
+        if (!panning && Math.abs(moved) < 5) return;
+        if (!panning) {
+          panning = true;
+          try { s.setPointerCapture(id); } catch (x) {}
+          document.querySelectorAll('.tip').forEach(function (t) { t.style.display = 'none'; });
+        }
+        plots().forEach(function (p) { p.style.transform = 'translateX(' + moved + 'px)'; });
+      }
+      function finish(apply) {
+        s.removeEventListener('pointermove', move);
+        s.removeEventListener('pointerup', up);
+        s.removeEventListener('pointercancel', cancel);
+        if (!panning) return;
+        panning = false;
+        if (!apply) { plots().forEach(function (p) { p.style.transform = ''; }); return; }
+        // Тянем вправо - смотрим в прошлое.
+        var span = hist.until - hist.since, delta = moved * scale / (W - left - right) * span;
+        shiftView(hist.until - delta);
+      }
+      function up() { finish(true); }
+      function cancel() { finish(false); }
+      s.addEventListener('pointermove', move);
+      s.addEventListener('pointerup', up);
+      s.addEventListener('pointercancel', cancel);
+    });
+  }
+  function shiftView(end) {
+    var now = Date.now();
+    viewEnd = end >= now - hist.bucket_ms ? null : end;
+    loadHistory(true);
+  }
+  function renderNav() {
+    var box = $('histNav');
+    box.hidden = viewEnd === null || !hist;
+    if (!box.hidden) $('histSpan').textContent = stamp(hist.since, true) + ' – ' + stamp(hist.until, true);
+  }
+  function positionTip(c, x, y, W) {
+    c.tip.style.display = 'block';
+    var w = c.tip.offsetWidth;
+    c.tip.style.left = Math.max(0, Math.min(x + 12, W - w)) + (x + 12 + w > W ? 0 : 0) + 'px';
+    if (x + 12 + w > W) c.tip.style.left = Math.max(0, x - w - 12) + 'px';
+    c.tip.style.top = Math.max(0, y) + 'px';
+  }
+  function tipContent(c, head, rows) {
+    c.tip.textContent = '';
+    c.tip.appendChild(el('div', 't', head));
+    rows.forEach(function (r) {
+      var line = el('div'), name = el('span', '', r.name + ': ');
+      name.style.color = r.color;
+      line.appendChild(name); line.appendChild(document.createTextNode(r.value));
+      c.tip.appendChild(line);
+    });
+  }
+  function segments(rows, bucket) {
+    var out = [], cur = [];
+    rows.forEach(function (r, i) {
+      if (i && r[0] - rows[i - 1][0] > bucket * 3) { out.push(cur); cur = []; }
+      cur.push(r);
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  function smoothPath(pts) {
+    var n = pts.length, d = [], m = [], i, out = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+    for (i = 0; i + 1 < n; i++) d[i] = (pts[i + 1][1] - pts[i][1]) / ((pts[i + 1][0] - pts[i][0]) || 0.01);    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (i = 1; i + 1 < n; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+    for (i = 0; i + 1 < n; i++) {
+      var h = (pts[i + 1][0] - pts[i][0]) / 3;
+      out += 'C' + (pts[i][0] + h).toFixed(1) + ',' + (pts[i][1] + m[i] * h).toFixed(1) + ' ' + (pts[i + 1][0] - h).toFixed(1) + ',' + (pts[i + 1][1] - m[i + 1] * h).toFixed(1) + ' ' + pts[i + 1][0].toFixed(1) + ',' + pts[i + 1][1].toFixed(1);
+    }
+    return out;
+  }
+  function bandAt(pts, ts) { var c = null; for (var i = 0; i < pts.length; i++) { if (pts[i][0] > ts) break; c = pts[i][1]; } return c; }
+
+  function drawLine(def) {
+    var c = built[def.id] || shell(def.id, def.title);
+    var old = c.plot.querySelector('svg'); if (old) old.remove();
+    c.tip.style.display = 'none';
+    c.legend.textContent = '';
+    var W = Math.max(c.plot.clientWidth, 260), m = { l: 42, r: 10, t: 8, b: 22 }, H = 210;
+    var bucket = hist.bucket_ms, a = hist.since, b = hist.until, has = false, lo = Infinity, hi = -Infinity;
+    // Среднее за интервал относится к его середине: точка в начале показывала бы рост раньше, чем он был.
+    var stepOf = function (l) { return (hist.series_bucket || {})[l.key] || bucket; };
+    var centered = function (l) {
+      var half = stepOf(l) / 2, rows = (hist.series[l.key] || []).map(function (r) { return [Math.max(a, Math.min(b, r[0] + half)), r[1], r[2], r[3]]; });
+      return l.hold ? held(rows, stepOf(l)) : rows;
+    };
+    // База пишет значение только при изменении, а прогноз действует до следующего: тянем последнее значение
+    // через пропуски и до конца периода, иначе линия обрывается на последнем изменении.
+    var held = function (rows, step) {
+      var out = [];
+      rows.forEach(function (r, i) {
+        out.push(r);
+        var next = i + 1 < rows.length ? rows[i + 1][0] : b + step;
+        for (var t = r[0] + step; t < next - 1 && t <= b; t += step) out.push([t, r[1], r[1], r[1]]);
+        if (i + 1 === rows.length && out[out.length - 1][0] < b) out.push([b, r[1], r[1], r[1]]);
+      });
+      return out;
+    };
+    // Значение линии на момент t между её точками (для линии без собственных отсчётов на этот момент).
+    var valueAt = function (pts, t, step) {
+      if (!pts.length || t < pts[0][0] - step || t > pts[pts.length - 1][0] + step) return null;
+      for (var i = 0; i < pts.length; i++) {
+        if (pts[i][0] >= t) {
+          if (!i) return pts[0][1];
+          var p0 = pts[i - 1], p1 = pts[i], k = (t - p0[0]) / ((p1[0] - p0[0]) || 1);
+          return p0[1] + (p1[1] - p0[1]) * k;
+        }
+      }
+      return pts[pts.length - 1][1];
+    };
+    // На неделе и месяце линия среднего, размах интервала виден в подсказке и таблице.
+    // На коротких периодах линия сама проходит через минимум и максимум каждого интервала.
+    var spread = range === '7d' || range === '30d';
+    // Сглаживание растёт с длиной периода (по логарифму, от часа к неделе): на часе линия идёт через минимум
+    // и максимум интервала, дальше размах интервала уменьшается, а среднее усредняется по окну в 1/60 периода.
+    // Степень из настроек: 5 - обычная, 10 - вдвое сильнее; на часе, неделе и месяце она не действует.
+    var strength = look.smooth_on ? look.smooth / 5 : 0;
+    var smoothing = Math.max(0, Math.min(1, strength * Math.log((b - a) / 3600000) / Math.log(7 * 24)));
+    var reach = smoothing * strength * (b - a) / 120;
+    var averaged = function (rows) {
+      return rows.map(function (r, i) {
+        var sum = 0, n = 0, j;
+        for (j = i; j >= 0 && r[0] - rows[j][0] <= reach; j--) { sum += rows[j][1]; n++; }
+        for (j = i + 1; j < rows.length && rows[j][0] - r[0] <= reach; j++) { sum += rows[j][1]; n++; }
+        return [r[0], sum / n, r[2], r[3], r[1]];
+      });
+    };
+    var peaks = function (l) {
+      if (spread) return centered(l);
+      if (l.average) return averaged(centered(l));
+      var quarter = stepOf(l) / 4, keep = 1 - smoothing, out = [], last = null;
+      centered(l).forEach(function (r) {
+        if (r[2] === r[3]) { out.push(r); last = r[1]; return; }
+        var lowFirst = last === null || last >= (r[2] + r[3]) / 2;
+        [lowFirst ? r[2] : r[3], lowFirst ? r[3] : r[2]].forEach(function (v, i) {
+          out.push([Math.max(a, Math.min(b, r[0] + (i ? quarter : -quarter))), r[1] + keep * (v - r[1]), r[2], r[3]]);
+        });
+        last = lowFirst ? r[3] : r[2];
+      });
+      return averaged(out);
+    };
+    var valueText = function (r, l) {
+      var low = comma(r[2], def.digits), high = comma(r[3], def.digits);
+      return (low === high ? comma(r[1], def.digits) : low + '…' + high) + (l.unit || def.unit);
+    };
+    def.lines.forEach(function (l) { peaks(l).forEach(function (r) { has = true; lo = Math.min(lo, r[1]); hi = Math.max(hi, r[1]); }); });
+    var empty = c.plot.querySelector('.empty'); if (empty) empty.remove();
+    if (!has) { c.plot.appendChild(el('div', 'empty', 'Нет данных за этот период')); c.wrap.textContent = ''; return; }
+    var target = def.band ? hist.setpoints[def.band[0]] : null, half = def.band ? hist.setpoints[def.band[1]] : null;
+    if (target) target.forEach(function (p) { var h = bandAt(half, p[0]) || 0; lo = Math.min(lo, p[1] - h); hi = Math.max(hi, p[1] + h); });
+    var pad = (hi - lo) * 0.08 || 0.5; lo -= pad; hi += pad;
+    H = fullHeight(c, 210);
+    var ticks = niceTicks(lo, hi, Math.max(4, Math.round(H / 60)));
+    lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    var X = function (t) { return m.l + (t - a) / (b - a) * (W - m.l - m.r); }, Y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': def.title });
+    var defs = svg('defs', {}, s), glow = 'glow-' + def.id;
+    var blur = svg('filter', { id: glow, x: '-5%', y: '-20%', width: '110%', height: '140%' }, defs);
+    svg('feGaussianBlur', { stdDeviation: 4 }, blur);
+    ticks.forEach(function (v) {
+      svg('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css('--line'), 'stroke-dasharray': '2 5' }, s);
+      var t = svg('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, s); t.textContent = String(v).replace('.', ',');
+    });
+    var tt = timeTicks(a, b, W);
+    tt.ticks.forEach(function (t) { var e = svg('text', { x: X(t), y: H - 6, 'text-anchor': X(t) > W - 24 ? 'end' : 'middle' }, s); e.textContent = tt.withDate ? RU.d.format(new Date(t)) : RU.t.format(new Date(t)); });
+    var visits = def.presence ? (hist.presence || []) : [];
+    // Посещение - сплошная точка в середине посещения, центром на линии нуля (или по низу графика,
+    // если ноля на шкале нет): заметна и на коротких.
+    var presenceDot = css('--band-edge'), baseY = lo <= 0 && hi >= 0 ? Y(0) : H - m.b;
+    visits.forEach(function (v) {
+      var x = Math.max(m.l, Math.min(W - m.r, X((v[0] + v[1]) / 2)));
+      svg('circle', { cx: x, cy: baseY, r: 6.5, fill: presenceDot }, s);  // как точка наведения с обводкой
+    });
+    if (target && target.length) {
+      var d = '', pts = target.concat([[b, target[target.length - 1][1]]]);
+      for (var i = 0; i + 1 < pts.length; i++) {
+        var h = bandAt(half, pts[i][0]) || 0;
+        var x0 = Math.max(X(pts[i][0]), m.l), x1 = X(pts[i + 1][0]);
+        svg('rect', { x: x0, y: Y(pts[i][1] + h), width: Math.max(x1 - x0, 0), height: Math.max(Y(pts[i][1] - h) - Y(pts[i][1] + h), 0), fill: css('--band') }, s);
+        [pts[i][1] + h, pts[i][1] - h].forEach(function (v) { svg('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: css('--band-edge') }, s); });
+      }
+    }
+    def.lines.forEach(function (l) {
+      segments(peaks(l), stepOf(l)).forEach(function (seg) {
+        var color = css(l.color);
+        if (seg.length > 1) {
+          var path = smoothPath(seg.map(function (r) { return [X(r[0]), Y(r[1])]; }));
+          if (def.lines.length === 1 && !def.band) {
+            var fade = 'fade-' + def.id, grad = svg('linearGradient', { id: fade, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+            svg('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': 0.3 }, grad);
+            svg('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': 0 }, grad);
+            svg('path', { d: path + 'L' + X(seg[seg.length - 1][0]).toFixed(1) + ',' + (H - m.b) + 'L' + X(seg[0][0]).toFixed(1) + ',' + (H - m.b) + 'Z', fill: 'url(#' + fade + ')' }, s);
+          }
+          if (!l.dash) svg('path', { d: path, fill: 'none', stroke: color, 'stroke-width': 5, opacity: document.documentElement.getAttribute('data-theme') === 'light' && !document.documentElement.hasAttribute('data-glass') ? 0.22 : 0.45, filter: 'url(#' + glow + ')' }, s);
+          svg('path', { d: path, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': l.dash ? '5 4' : 'none' }, s);
+        }
+        else svg('circle', { cx: X(seg[0][0]), cy: Y(seg[0][1]), r: 3, fill: css(l.color) }, s);
+      });
+    });
+    if (def.lines.length > 1) def.lines.forEach(function (l) {
+      var it = el('span'); var i = el('i', l.dash ? 'd' : ''); i.style.background = css(l.color); i.style.borderTopColor = css(l.color); it.appendChild(i); it.appendChild(document.createTextNode(l.name)); c.legend.appendChild(it);
+    });
+    if (def.presence) { var pr = el('span'), pi = el('i'); pi.style.background = css('--band-edge'); pr.appendChild(pi); pr.appendChild(document.createTextNode('Присутствие')); c.legend.appendChild(pr); }
+    if (def.band) { var b1 = el('span'); b1.appendChild(el('i', 'band')); b1.appendChild(document.createTextNode('Уставка ± гистерезис')); c.legend.appendChild(b1); }
+    var dots = def.lines.map(function (l) { return svg('circle', { r: 5, fill: '#fff', stroke: css(l.color), 'stroke-width': 3, visibility: 'hidden' }, s); });
+    c.plot.insertBefore(s, c.tip);
+    attachPan(s, W, m.l, m.r);
+    // Допуск - по интервалу своей линии: у наружной температуры он крупнее, чем у датчиков.
+    function near(rows, t, step) { var best = null, gap = Infinity; rows.forEach(function (r) { var g = Math.abs(r[0] - t); if (g < gap) { gap = g; best = r; } }); return gap <= (step || bucket) * 1.5 ? best : null; }
+    // Точки встают на ближайшие значения к моменту t. Возвращает момент точки, чтобы соседний график показал тот же.
+    function showAt(t) {
+      var box = s.getBoundingClientRect();
+      var rows = [], anchor = null;
+      def.lines.forEach(function (l, i) {
+        if (l.average) return;
+        var r = near(centered(l), t, stepOf(l));
+        if (r) {
+          anchor = anchor || r;
+          var p = near(peaks(l), t, stepOf(l)) || r;
+          dots[i].setAttribute('cx', X(p[0])); dots[i].setAttribute('cy', Y(p[1])); dots[i].setAttribute('visibility', 'visible');
+          rows.push({ name: l.name, color: css(l.color), value: valueText(r, l) });
+        } else dots[i].setAttribute('visibility', 'hidden');
+      });
+      // Медленные ряды (наружная температура) - на тот же момент, что и остальные линии, прямо на своей линии.
+      def.lines.forEach(function (l, i) {
+        if (!l.average) return;
+        var at = anchor ? anchor[0] : t, v = valueAt(centered(l), at, stepOf(l));
+        if (v === null) { dots[i].setAttribute('visibility', 'hidden'); return; }
+        anchor = anchor || [at, v];
+        dots[i].setAttribute('cx', X(at)); dots[i].setAttribute('cy', Y(v)); dots[i].setAttribute('visibility', 'visible');
+        rows.push({ name: l.name, color: css(l.color), value: comma(v, def.digits) + (l.unit || def.unit) });
+      });
+      if (!anchor) { hideAt(); return null; }
+      // На весь экран соседнего графика не видно: его значение на тот же момент - в этой же подсказке.
+      if (fullId === def.id) (def.sync || []).forEach(function (id) { if (built[id] && built[id].valuesAt) rows = rows.concat(built[id].valuesAt(anchor[0])); });
+      visits.forEach(function (v) {
+        var pad = (b - a) / (W - m.l - m.r) * 6;
+        if (t >= v[0] - pad && t <= v[1] + pad) rows.push({ name: 'Присутствие', color: css('--band-edge'), value: stamp(v[0], (b - a) > 86400000) + '–' + stamp(v[1]) });
+      });
+      tipContent(c, stamp(anchor[0], true), rows);
+      positionTip(c, X(anchor[0]) * box.width / W, Math.max(0, Y(anchor[1]) * box.height / H - c.tip.offsetHeight - 14), box.width);
+      return anchor[0];
+    }
+    function hideAt() { c.tip.style.display = 'none'; dots.forEach(function (d) { d.setAttribute('visibility', 'hidden'); }); }
+    c.showAt = showAt; c.hideAt = hideAt;
+    c.valuesAt = function (t) {
+      var out = [];
+      def.lines.forEach(function (l) { var r = near(centered(l), t, stepOf(l)); if (r) out.push({ name: l.name, color: css(l.color), value: valueText(r, l) }); });
+      return out;
+    };
+    var partners = function () { return fullId ? [] : (def.sync || []).map(function (id) { return built[id]; }).filter(function (p) { return p && p.showAt && p.card.offsetParent; }); };
+    s.onpointermove = function (ev) {
+      if (panning) return;
+      var box = s.getBoundingClientRect(), x = (ev.clientX - box.left) * W / box.width, t = a + (x - m.l) / (W - m.l - m.r) * (b - a);
+      if (x < m.l || x > W - m.r) return s.onpointerleave();
+      var at = showAt(t);
+      partners().forEach(function (p) { if (at === null) p.hideAt(); else p.showAt(at); });
+    };
+    s.onpointerleave = function () { hideAt(); partners().forEach(function (p) { p.hideAt(); }); };
+    tableFor(c, def.lines.map(function (l) { return [l.name + ', ' + (l.unit || def.unit).trim(), hist.series[l.key] || [], def.digits, true]; }));
+  }
+  function tableFor(c, cols) {
+    var det = c.wrap.parentNode;
+    var make = function () {
+      var times = {}; cols.forEach(function (col) { col[1].forEach(function (r) { times[r[0]] = 1; }); });
+      // Пустой столбец между временем и значениями забирает лишнюю ширину: столбцы прижаты к краям полосы заголовков.
+      var t = el('table'), head = el('tr'); head.appendChild(el('th', '', 'Время')); head.appendChild(el('th', 'gap')); cols.forEach(function (col) { head.appendChild(el('th', '', col[0])); }); t.appendChild(head);
+      Object.keys(times).map(Number).sort(function (x, y) { return y - x; }).forEach(function (ts) {
+        var tr = el('tr'), cell = function (text) { var td = el('td'); td.appendChild(el('span', 'v', text)); tr.appendChild(td); };
+        cell(stamp(ts, true)); tr.appendChild(el('td', 'gap'));
+        cols.forEach(function (col) { var r = col[1].filter(function (z) { return z[0] === ts; })[0]; var low = r && comma(r[2], col[2]), high = r && comma(r[3], col[2]); cell(!r ? '–' : !col[3] || low === high ? comma(r[1], col[2]) : comma(r[1], col[2]) + ' (' + low + '…' + high + ')'); });
+        t.appendChild(tr);
+      });
+      c.wrap.textContent = ''; c.wrap.appendChild(t);
+    };
+    det.ontoggle = function () { if (det.open) make(); };
+    if (det.open) make();
+  }
+  function drawEquipment() {
+    var c = built.eq || shell('eq', 'Работа оборудования');
+    var rowH = 22, m = { l: 86, r: 10, t: 4, b: 22 }, W = Math.max(c.plot.clientWidth, 260);
+    // Отступ слева под самую длинную подпись строки.
+    var probe = svg('svg', { width: 1, height: 1, style: 'position:absolute;visibility:hidden' }, c.plot);
+    ROWS.forEach(function (row) { var t = svg('text', {}, probe); t.textContent = row[1]; m.l = Math.max(m.l, Math.ceil(t.getComputedTextLength()) + 14); });
+    probe.remove();
+    c.legend.textContent = 'Чем насыщеннее цвет, тем большую часть интервала оборудование работало';
+    var H = fullHeight(c, m.t + ROWS.length * rowH + m.b);
+    rowH = Math.floor((H - m.t - m.b) / ROWS.length);
+    H = m.t + ROWS.length * rowH + m.b;
+    var old = c.plot.querySelector('svg'); if (old) old.remove();
+    c.tip.style.display = 'none';
+    var a = hist.since, b = hist.until, bucket = hist.bucket_ms;
+    var X = function (t) { return m.l + (t - a) / (b - a) * (W - m.l - m.r); };
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': 'Доля времени работы оборудования' });
+    var heat = css('--heat'), cw = Math.max(X(a + bucket) - X(a), 1);
+    ROWS.forEach(function (row, i) {
+      var y = m.t + i * rowH, t = svg('text', { x: 0, y: y + rowH / 2 + 3 }, s); t.textContent = row[1];
+      svg('rect', { x: m.l, y: y + 2, width: W - m.l - m.r, height: rowH - 6, fill: css('--track'), rx: 4 }, s);
+      (hist.series[row[0]] || []).forEach(function (r) {
+        if (r[1] <= 0) return;
+        var x = X(r[0]);
+        if (x + cw < m.l) return;
+        svg('rect', { x: Math.max(x, m.l), y: y + 2, width: Math.max(Math.min(cw, W - m.r - x), 1), height: rowH - 6, fill: 'rgba(' + heat + ',' + (0.25 + 0.75 * Math.min(r[1], 1)).toFixed(2) + ')' }, s);
+      });
+    });
+    var tt = timeTicks(a, b, W);
+    tt.ticks.forEach(function (t) { var e = svg('text', { x: X(t), y: H - 6, 'text-anchor': X(t) > W - 24 ? 'end' : 'middle' }, s); e.textContent = tt.withDate ? RU.d.format(new Date(t)) : RU.t.format(new Date(t)); });
+    c.plot.insertBefore(s, c.tip);
+    attachPan(s, W, m.l, m.r);
+    s.onpointermove = function (ev) {
+      if (panning) return;
+      var box = s.getBoundingClientRect(), x = (ev.clientX - box.left) * W / box.width;
+      if (x < m.l || x > W - m.r) return s.onpointerleave();
+      var t = a + (x - m.l) / (W - m.l - m.r) * (b - a), k = t - (t % bucket), rows = [];
+      ROWS.forEach(function (row) { var r = (hist.series[row[0]] || []).filter(function (z) { return z[0] === k; })[0]; if (r) rows.push({ name: row[1], color: css('--s1'), value: comma(r[1] * 100, 0) + ' %' }); });
+      if (!rows.length) return s.onpointerleave();
+      tipContent(c, stamp(k, true), rows);
+      positionTip(c, x * box.width / W, 6, box.width);
+    };
+    s.onpointerleave = function () { c.tip.style.display = 'none'; };
+    tableFor(c, ROWS.map(function (row) { return [row[1] + ', доля', hist.series[row[0]] || [], 2]; }));
+  }
+  function renderStats() {
+    var box = $('stats'), s = hist.summary; box.textContent = '';
+    function add(label, value) { var d = el('div'); d.appendChild(el('span', '', label)); d.appendChild(el('b', '', value)); box.appendChild(d); }
+    if (s.temp) { add('Средняя температура', comma(s.temp.avg, 1) + ' °C'); add('Мин. и макс. температура', comma(s.temp.min, 1) + '…' + comma(s.temp.max, 1) + ' °C'); if (s.temp.in_band !== null) add('Температура в норме', comma(s.temp.in_band, 0) + ' % времени'); }
+    if (s.hum) { add('Средняя влажность', comma(s.hum.avg, 0) + ' %'); add('Мин. и макс. влажность', comma(s.hum.min, 0) + '…' + comma(s.hum.max, 0) + ' %'); if (s.hum.in_band !== null) add('Влажность в норме', comma(s.hum.in_band, 0) + ' % времени'); }
+    if (s.compressor_duty !== undefined) add('Компрессор работал', comma(s.compressor_duty, 0) + ' % времени');
+    if (s.compressor_starts !== null && s.compressor_starts !== undefined) add('Пуски компрессора', s.compressor_starts + ' ' + plural(s.compressor_starts, 'пуск', 'пуска', 'пусков'));
+    if (s.humidifier_duty !== undefined) add('Увлажнение работало', comma(s.humidifier_duty, 0) + ' % времени');
+    if (!box.children.length) box.appendChild(el('div', 'muted', 'Нет данных за этот период'));
+  }
+  function renderHistory() {
+    if (!hist) return;
+    renderNav();
+    renderStats();
+    // Сначала все карточки: ширина графика зависит от того, сколько их в сетке.
+    LINE_CHARTS.forEach(function (d) { if (!built[d.id]) shell(d.id, d.title); });
+    if (!built.eq) { shell('eq', 'Работа оборудования'); built.eq.card.classList.add('wide'); }
+    applyInstalled();
+    LINE_CHARTS.forEach(function (d) { if (d.lines.length) drawLine(d); });
+    drawEquipment();
+  }
+
+  /* ===== Настройки: окно поверх страницы, закрывается только кнопками ===== */
+  var VIEW = document.documentElement.hasAttribute('data-view');
+  var saved = null, drafts = [], revoked = {}, viewPort = 27100, settingsReturn = null;
+  function settingsError(text) { var e = $('settingsErr'); e.textContent = text || ''; e.hidden = !text; }
+  function draftNumber() { return ++draftNumber.n; } draftNumber.n = 0;
+  function renderLinks() {
+    var t = $('linklist'), now = Date.now(); t.textContent = '';
+    var rows = saved.links.slice().reverse();
+    if (!rows.length && !drafts.length) { var tr0 = el('tr'); tr0.appendChild(el('td', 'muted', 'Ссылок пока нет')); t.appendChild(tr0); return; }
+    drafts.forEach(function (d) {
+      var tr = el('tr'), name = el('td', '', d.name); name.appendChild(el('span', 'tag', 'будет создана'));
+      tr.appendChild(name);
+      tr.appendChild(el('td', '', d.days ? 'На ' + d.days + ' ' + plural(d.days, 'день', 'дня', 'дней') : 'Бессрочно'));
+      tr.appendChild(el('td', 'muted', ''));
+      var td = el('td'), b = el('button', '', 'Убрать'); b.type = 'button';
+      b.addEventListener('click', function () { drafts = drafts.filter(function (x) { return x !== d; }); renderLinks(); });
+      td.appendChild(b); tr.appendChild(td); t.appendChild(tr);
+    });
+    rows.forEach(function (x) {
+      var gone = !!revoked[x.id], tr = el('tr', gone ? 'gone' : '');
+      var name = el('td', '', x.name); tr.appendChild(name);
+      tr.appendChild(el('td', x.expires && x.expires <= now ? 'muted' : '', !x.expires ? 'Бессрочно' : (x.expires <= now ? 'Срок истёк ' : 'До ') + stamp(x.expires, true)));
+      tr.appendChild(el('td', 'muted', x.seen ? 'Открывали ' + stamp(x.seen, true) : 'Не открывали'));
+      var td = el('td'), b = el('button', '', gone ? 'Вернуть' : 'Отозвать'); b.type = 'button';
+      b.addEventListener('click', function () { if (gone) delete revoked[x.id]; else revoked[x.id] = 1; renderLinks(); });
+      td.appendChild(b); tr.appendChild(td); t.appendChild(tr);
+    });
+  }
+  function fillSettings() {
+    var tg = saved.telegram;
+    $('tgEnabled').checked = tg.enabled; $('tgLabel').value = tg.label; $('tgChats').value = tg.chat_ids;
+    $('tgToken').value = ''; $('tgProxy').value = ''; $('tgNoProxy').checked = false; $('tgProxy').disabled = false;
+    $('tgToken').placeholder = tg.token_set ? 'Сохранён' : 'Не задан';
+    $('tgProxy').placeholder = tg.proxy_host ? 'Сохранён: ' + tg.proxy_host : 'socks5h://хост:порт';
+    $('tgResult').textContent = '';
+    drafts = []; revoked = {}; $('linkname').value = '';
+    renderLinks();
+    fillAppearance();
+  }
+  /* Оформление. look - как показано сейчас; при «Отмене» возвращается сохранённое. */
+  var look = { url: null, blur_on: false, blur: 12, smooth_on: true, smooth: 5 }, lookKey = '', bgDraft = 'keep', settingsOpen = false;
+  function savedLook(a) { return { url: a.has_background ? 'background.jpg?v=' + a.version : null, blur_on: a.blur_on, blur: a.blur, smooth_on: a.smooth_on, smooth: a.smooth }; }
+  var DEFAULT_TITLE = 'Винный погреб';
+  function applyTitle(text) {
+    var title = text || DEFAULT_TITLE;
+    $('pageTitle').textContent = title;
+    document.title = title + ' : Wiren Board';
+    try { localStorage.setItem('winecellar-title', title); } catch (e) {}
+  }
+  try { var keptTitle = localStorage.getItem('winecellar-title'); if (keptTitle) applyTitle(keptTitle); } catch (e) {}
+  function applyLook(next) {
+    var key = [next.url, next.blur_on, next.blur, next.smooth_on, next.smooth].join('|');
+    if (key === lookKey) return;
+    var themeChanged = !!next.url !== !!look.url || !lookKey || next.smooth_on !== look.smooth_on || next.smooth !== look.smooth;
+    lookKey = key; look = next;
+    var root = document.documentElement, box = $('bg'), wasGlass = root.hasAttribute('data-glass');
+    if (next.url) root.setAttribute('data-glass', '1'); else root.removeAttribute('data-glass');
+    box.style.backgroundImage = next.url ? 'url("' + next.url + '")' : 'none';
+    box.style.filter = next.blur_on ? 'blur(' + next.blur + 'px)' : 'none';
+    try { localStorage.setItem('winecellar-glass', next.url ? '1' : '0'); } catch (e) {}
+    if (themeChanged || wasGlass !== !!next.url) renderHistory();
+  }
+  var CLIMATE = ['TempHysteresis', 'HumHysteresis'];
+  function fillClimate(d) {
+    var c = d.climate;
+    $('clEnabled').checked = c.SystemEnabled;
+    CLIMATE.forEach(function (n) { $('cl' + n).value = c[n] === null ? '' : c[n]; });
+    var p = d.presence;
+    $('prThreshold').value = p.threshold;
+    $('prMerge').value = p.merge_s;
+    $('prUseSound').checked = p.use_sound; $('prSound').value = p.sound_threshold; $('prSound').disabled = !p.use_sound;
+    $('prUseLight').checked = p.use_light; $('prLight').value = p.light_threshold; $('prLight').disabled = !p.use_light;
+  }
+  function presenceForm() { return { threshold: $('prThreshold').value, merge_s: $('prMerge').value, use_sound: $('prUseSound').checked, sound_threshold: $('prSound').value, use_light: $('prUseLight').checked, light_threshold: $('prLight').value }; }
+  function presenceDirty(p) { return +$('prThreshold').value !== p.threshold || +$('prMerge').value !== p.merge_s || $('prUseSound').checked !== p.use_sound || +$('prSound').value !== p.sound_threshold || $('prUseLight').checked !== p.use_light || +$('prLight').value !== p.light_threshold; }
+  function climateForm(d) {
+    var out = {}, c = d.climate;
+    CLIMATE.forEach(function (n) { var v = $('cl' + n).value; if (v !== '' && +v !== c[n]) out[n] = +v; });
+    if ($('clEnabled').checked !== c.SystemEnabled) out.SystemEnabled = $('clEnabled').checked;
+    return out;
+  }
+  function fillAppearance() {
+    var a = saved.appearance;
+    bgDraft = 'keep';
+    $('bgFile').value = ''; $('bgStatus').textContent = a.has_background ? 'Фон задан' : 'Фон не задан';
+    $('bgBlurOn').checked = a.blur_on; $('bgBlur').value = a.blur; $('bgBlurValue').textContent = a.blur + ' пикс.';
+    $('bgRemove').disabled = !a.has_background; $('bgBlur').disabled = !a.blur_on;
+    $('smoothOn').checked = a.smooth_on; $('smooth').value = a.smooth; $('smoothValue').textContent = smoothText(a.smooth); $('smooth').disabled = !a.smooth_on;
+    $('lookTitle').value = a.title === DEFAULT_TITLE ? '' : a.title;
+  }
+  function previewLook() {
+    var url = bgDraft === 'remove' ? null : bgDraft === 'keep' ? savedLook(saved.appearance).url : bgDraft;
+    $('bgBlurValue').textContent = $('bgBlur').value + ' пикс.';
+    $('bgBlur').disabled = !$('bgBlurOn').checked;
+    $('smoothValue').textContent = smoothText(+$('smooth').value); $('smooth').disabled = !$('smoothOn').checked;
+    applyLook({ url: url, blur_on: $('bgBlurOn').checked, blur: +$('bgBlur').value, smooth_on: $('smoothOn').checked, smooth: +$('smooth').value });
+  }
+  function smoothText(v) { return v + ' из 10'; }
+  function appearanceForm() { return { title: $('lookTitle').value, background: bgDraft, blur_on: $('bgBlurOn').checked, blur: +$('bgBlur').value, smooth_on: $('smoothOn').checked, smooth: +$('smooth').value }; }
+  function prepareImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Браузер не смог открыть этот файл как картинку')); };
+      img.onload = function () {
+        var k = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = url;
+    });
+  }
+  function telegramForm() {
+    return { enabled: $('tgEnabled').checked, label: $('tgLabel').value, chat_ids: $('tgChats').value, token: $('tgToken').value, proxy: $('tgProxy').value, clear_proxy: $('tgNoProxy').checked };
+  }
+  function isDirty() {
+    var tg = saved.telegram, f = telegramForm();
+    var a = saved.appearance;
+    return ($('lookTitle').value.trim() || DEFAULT_TITLE) !== saved.appearance.title || bgDraft !== 'keep' || $('bgBlurOn').checked !== a.blur_on || +$('bgBlur').value !== a.blur || $('smoothOn').checked !== a.smooth_on || +$('smooth').value !== a.smooth || drafts.length || Object.keys(revoked).length || $('linkname').value.trim() || f.enabled !== tg.enabled || f.label !== tg.label || f.chat_ids !== tg.chat_ids || f.token || f.proxy || f.clear_proxy;
+  }
+  var overlayId = 'settings';
+  function showSettings(open, id) {
+    if (open) overlayId = id || 'settings';
+    var box = $(overlayId), reduced = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    clearTimeout(showSettings.timer);
+    if (open || reduced) {
+      box.classList.remove('closing');
+      box.hidden = !open;
+    } else if (!box.hidden) {
+      box.classList.add('closing');
+      showSettings.timer = setTimeout(function () { box.hidden = true; box.classList.remove('closing'); }, 210);
+    }
+    settingsOpen = open;
+    document.body.classList.toggle('ovopen', open);
+    if (!open && settingsReturn) { settingsReturn.focus(); settingsReturn = null; }
+  }
+  /* Пароль администратора: сервис проверяет его в Wiren Board и даёт доступ на 15 минут. */
+  var unlockWait = null;
+  function askPassword() {
+    return new Promise(function (resolve, reject) {
+      unlockWait = { resolve: resolve, reject: reject };
+      $('unlockPw').value = ''; $('unlockErr').hidden = true; $('unlock').hidden = false;
+      $('unlockPw').focus();
+    });
+  }
+  function cancelled() { var e = new Error('Нужен пароль администратора'); e.cancelled = true; return e; }
+  if (!VIEW) {
+    $('unlockForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var btn = $('unlockGo'); btn.disabled = true;
+      fetch('api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('unlockPw').value }) })
+        .then(function (r) { return r.json().then(function (d) {
+          if (!r.ok) { $('unlockErr').textContent = d.error || 'Не удалось проверить пароль'; $('unlockErr').hidden = false; $('unlockPw').select(); return; }
+          $('unlock').hidden = true; var w = unlockWait; unlockWait = null; if (w) w.resolve();
+        }); })
+        .catch(function () { $('unlockErr').textContent = 'Нет связи со страницей'; $('unlockErr').hidden = false; })
+        .then(function () { btn.disabled = false; });
+    });
+    $('unlockCancel').addEventListener('click', function () { $('unlock').hidden = true; var w = unlockWait; unlockWait = null; if (w) w.reject(cancelled()); });
+  }
+  function protectedJson(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (r.status === 401) return askPassword().then(function () { return protectedJson(url); });
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    });
+  }
+  function postJson(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) {
+        if (r.status === 401 && d.need_password) return askPassword().then(function () { return postJson(url, body); });
+        if (!r.ok) throw new Error(d.error || 'Ошибка сервера');
+        return d;
+      }); });
+  }
+  function closeSettingsNow() {
+    showSettings(false);
+    loadState();
+    if (history.state && history.state.winecellarSettings) history.back();
+  }
+  if (!VIEW) {
+    $('openSettings').addEventListener('click', function () {
+      settingsReturn = $('openSettings');
+      settingsError('');
+      protectedJson('api/settings').then(function (d) {
+        saved = d; viewPort = d.view_port; fillSettings();
+        $('settingsForm').hidden = false; $('settingsDone').hidden = true;
+        $('settingsCancel').hidden = false; $('settingsSave').hidden = false; $('settingsFinish').hidden = true;
+        try { history.pushState({ winecellarSettings: 1 }, ''); } catch (e) {}
+        showSettings(true);
+        $('settingsCancel').focus();
+      }).catch(function (x) { if (!x.cancelled) alert('Настройки сейчас недоступны'); });
+    });
+    $('bgFile').addEventListener('change', function () {
+      var file = this.files[0];
+      if (!file) return;
+      settingsError(''); $('bgStatus').textContent = 'Обрабатываю картинку…';
+      prepareImage(file).then(function (data) {
+        bgDraft = data; $('bgStatus').textContent = 'Новый фон: ' + file.name; $('bgRemove').disabled = false; previewLook();
+      }).catch(function (x) { $('bgStatus').textContent = ''; settingsError(x.message); });
+    });
+    $('bgRemove').addEventListener('click', function () { bgDraft = 'remove'; $('bgFile').value = ''; $('bgStatus').textContent = 'Фон будет убран'; this.disabled = true; previewLook(); });
+    $('lookTitle').addEventListener('input', function () { applyTitle(this.value.trim()); });
+    $('prUseSound').addEventListener('change', function () { $('prSound').disabled = !this.checked; });
+    $('prUseLight').addEventListener('change', function () { $('prLight').disabled = !this.checked; });
+    $('bgBlurOn').addEventListener('change', previewLook);
+    $('bgBlur').addEventListener('input', previewLook);
+    $('smoothOn').addEventListener('change', previewLook);
+    $('smooth').addEventListener('input', previewLook);
+    $('tgNoProxy').addEventListener('change', function () { $('tgProxy').disabled = this.checked; });
+    $('linkadd').addEventListener('click', function () {
+      var name = $('linkname').value.trim();
+      if (!name) { $('linkname').focus(); return; }
+      drafts.push({ name: name, days: +$('linkdays').value }); $('linkname').value = ''; settingsError(''); renderLinks();
+    });
+    $('linkname').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('linkadd').click(); } });
+    $('tgTest').addEventListener('click', function () {
+      var box = $('tgResult'), btn = this; box.className = 'small muted'; box.textContent = 'Отправляю…'; btn.disabled = true;
+      postJson('api/telegram/test', telegramForm()).then(function (d) {
+        box.className = 'small ' + (d.ok ? 'okc' : 'badc'); box.textContent = d.ok ? 'Сообщение отправлено' : d.error;
+      }).catch(function (x) { box.className = 'small badc'; box.textContent = x.message; }).then(function () { btn.disabled = false; });
+    });
+    $('settingsCancel').addEventListener('click', function () {
+      if (isDirty() && !confirm('Отменить несохранённые изменения?')) return;
+      closeSettingsNow();
+    });
+    $('settingsSave').addEventListener('click', function () {
+      if ($('linkname').value.trim()) $('linkadd').click();
+      var btn = this; btn.disabled = true; settingsError('');
+      postJson('api/settings', { appearance: appearanceForm(), telegram: telegramForm(), links: { create: drafts, revoke: Object.keys(revoked) } }).then(function (d) {
+        loadHistory();
+        if (!d.created.length) { closeSettingsNow(); return; }
+        var box = $('doneLinks'); box.textContent = '';
+        d.created.forEach(function (x) {
+          var item = el('div', 'doneitem'), input = el('input'), copy = el('button', '', 'Скопировать');
+          input.type = 'text'; input.readOnly = true; input.value = location.protocol + '//' + location.hostname + ':' + viewPort + '/v/' + x.token + '/';
+          input.setAttribute('aria-label', 'Ссылка: ' + x.name); copy.type = 'button';
+          copy.addEventListener('click', function () {
+            var done = function () { copy.textContent = 'Скопировано'; };
+            input.select();
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(input.value).then(done, function () { if (document.execCommand('copy')) done(); });
+            else if (document.execCommand('copy')) done();
+          });
+          item.appendChild(el('div', '', x.name)); item.appendChild(input); item.appendChild(copy); box.appendChild(item);
+        });
+        $('settingsForm').hidden = true; $('settingsDone').hidden = false;
+        $('settingsCancel').hidden = true; $('settingsSave').hidden = true; $('settingsFinish').hidden = false;
+        $('settingsFinish').focus();
+      }).catch(function (x) { settingsError(x.message || 'Не удалось сохранить'); }).then(function () { btn.disabled = false; });
+    });
+    $('settingsFinish').addEventListener('click', closeSettingsNow);
+
+    /* Параметры: тонкая настройка логики. Пустое поле или значение по умолчанию не сохраняется. */
+    var paramsData = null;
+    function paramsError(text) { var e = $('paramsErr'); e.textContent = text || ''; e.hidden = !text; }
+    function paramValue(p) { return p.key in paramsData.saved ? paramsData.saved[p.key] : p.default; }
+    function inputValue(input) { return input.value === '' ? null : +input.value; }
+    function paramHint(p, input, hint) {
+      var v = inputValue(input), changed = v !== null && v !== p.default;
+      var def = p.kind === 'switch' ? (p.default ? 'вкл' : 'откл') : comma(p.default, decimals(p.step));
+      hint.textContent = (p.note ? p.note + '. ' : '') + (changed ? 'Изменено, по умолчанию ' : 'По умолчанию ') + def;
+      hint.className = 'pdef' + (changed ? ' changed' : '');
+      // Параметр, который действует только при включённом переключателе, без него недоступен.
+      paramsData.params.forEach(function (d) {
+        if (d.requires !== p.key) return;
+        var dep = document.querySelector('#paramsForm [data-key="' + d.key + '"]');
+        if (dep) dep.disabled = !inputValue(input);
+      });
+    }
+    function decimals(step) { var t = String(step); return t.indexOf('.') < 0 ? 0 : t.length - t.indexOf('.') - 1; }
+    function fillParams() {
+      fillClimate(paramsData);
+      var box = $('paramsForm'); box.textContent = '';
+      paramsData.groups.forEach(function (g) {
+        var sec = el('section'), grid = el('div', 'rows'), groups = {}; sec.appendChild(el('h2', '', g));
+        paramsData.params.filter(function (p) { return p.group === g; }).forEach(function (p) {
+          var label = el('label', 'frow'), text = el('span', 'flabel', p.title), ctl = el('span', 'fctl'), input = el(p.kind === 'switch' ? 'select' : 'input'), hint = el('small', 'pdef');
+          input.dataset.key = p.key;
+          if (p.kind === 'switch') {
+            [['1', 'Вкл'], ['0', 'Откл']].forEach(function (o) { var opt = el('option', '', o[1]); opt.value = o[0]; input.appendChild(opt); });
+            input.value = paramValue(p) ? '1' : '0';
+            input.addEventListener('change', function () { paramHint(p, input, hint); });
+          } else {
+            input.type = 'number'; input.min = p.min; input.max = p.max; input.step = p.step; input.value = paramValue(p);
+            input.title = 'Допустимо ' + comma(p.min, decimals(p.step)) + '…' + comma(p.max, decimals(p.step));
+            input.addEventListener('input', function () { paramHint(p, input, hint); });
+          }
+          text.appendChild(hint); ctl.appendChild(input); ctl.appendChild(el('span', 'unit', p.unit));
+          label.appendChild(text); label.appendChild(ctl);
+          // Переключатель и зависящие от него поля - одним блоком, поля прямо под переключателем.
+          var place = p.requires && groups[p.requires] ? groups[p.requires] : grid;
+          if (p.kind === 'switch') { place = el('div', 'pgroup'); grid.appendChild(place); groups[p.key] = place; }
+          place.appendChild(label);
+        });
+        sec.appendChild(grid); box.appendChild(sec);
+      });
+      // Подсказки - после того как созданы все поля: переключатель управляет доступностью зависимых.
+      paramsData.params.forEach(function (p) {
+        var input = document.querySelector('#paramsForm [data-key="' + p.key + '"]');
+        if (input) paramHint(p, input, input.closest('.frow').querySelector('.pdef'));
+      });
+    }
+    function paramsForm() {
+      var out = {};
+      paramsData.params.forEach(function (p) {
+        var input = document.querySelector('#paramsForm [data-key="' + p.key + '"]');
+        var v = input ? inputValue(input) : null;
+        if (v !== null && v !== p.default) out[p.key] = v;
+      });
+      return out;
+    }
+    /* Устройства: какой канал Wiren Board за что отвечает. Варианты - каналы шины, подходящие по описанию. */
+    function fillDevices() {
+      var box = $('devicesForm'), d = paramsData.devices; box.textContent = '';
+      if (!d) return;
+      d.groups.forEach(function (g, gi) {
+        var sec = el('section'), grid = el('div', 'rows devrows');
+        sec.appendChild(el('h2', '', 'Устройства: ' + g.toLowerCase()));
+        sec.appendChild(el('p', 'note', gi === 0 ? 'Без них управление не запускается.' : 'Дополняют логику. «Нет» — логика работает без этого устройства.'));
+        d.roles.filter(function (r) { return r.group === g; }).forEach(function (r) {
+          var label = el('label', 'frow wide'), text = el('span', 'flabel', r.title), ctl = el('span', 'fctl'), sel = el('select');
+          var saved = d.saved[r.key] || '', options = d.options[r.key] || [], found = false;
+          sel.dataset.role = r.key;
+          if (gi === 0) { if (!saved) { var none = el('option', '', '— выберите —'); none.value = ''; none.disabled = true; sel.appendChild(none); } }
+          else { var off = el('option', '', 'Нет'); off.value = ''; sel.appendChild(off); }
+          options.forEach(function (o) {
+            var opt = el('option', '', o.label + (o.current !== '' ? ' (' + o.current + ')' : ''));
+            opt.value = o.value; sel.appendChild(opt); if (o.value === saved) found = true;
+          });
+          if (saved && !found) { var lost = el('option', '', saved + ' — сейчас нет на шине'); lost.value = saved; sel.appendChild(lost); }
+          sel.value = saved;
+          if (r.note) text.appendChild(el('small', 'pdef', r.note));
+          ctl.appendChild(sel); label.appendChild(text); label.appendChild(ctl); grid.appendChild(label);
+        });
+        sec.appendChild(grid); box.appendChild(sec);
+      });
+    }
+    function devicesForm() {
+      var out = {};
+      document.querySelectorAll('#devicesForm select[data-role]').forEach(function (s) { out[s.dataset.role] = s.value; });
+      return out;
+    }
+    function devicesDirty() {
+      if (!paramsData.devices) return false;
+      var f = devicesForm(), s = paramsData.devices.saved;
+      return Object.keys(f).some(function (k) { return f[k] !== (s[k] || ''); });
+    }
+    function paramsDirty() {
+      var f = paramsForm(), s = paramsData.saved;
+      if (Object.keys(climateForm(paramsData)).length || presenceDirty(paramsData.presence) || devicesDirty()) return true;
+      return Object.keys(f).length !== Object.keys(s).length || Object.keys(f).some(function (k) { return f[k] !== s[k]; });
+    }
+    function closeParamsNow() { showSettings(false); if (history.state && history.state.winecellarSettings) history.back(); }
+    $('openParams').addEventListener('click', function () {
+      settingsReturn = $('openParams'); paramsError('');
+      protectedJson('api/params').then(function (d) {
+        paramsData = d; fillParams(); fillDevices();
+        try { history.pushState({ winecellarSettings: 1 }, ''); } catch (e) {}
+        showSettings(true, 'params');
+        $('paramsCancel').focus();
+      }).catch(function (x) { if (!x.cancelled) alert('Параметры сейчас недоступны'); });
+    });
+    $('paramsReset').addEventListener('click', function () {
+      paramsData.params.forEach(function (p) {
+        var input = document.querySelector('#paramsForm [data-key="' + p.key + '"]');
+        if (!input) return;
+        if (input.tagName === 'SELECT') { input.value = p.default ? '1' : '0'; input.dispatchEvent(new Event('change')); }
+        else { input.value = p.default; input.dispatchEvent(new Event('input')); }
+      });
+    });
+    $('paramsCancel').addEventListener('click', function () {
+      if (paramsDirty() && !confirm('Отменить несохранённые изменения?')) return;
+      closeParamsNow();
+    });
+    $('paramsSave').addEventListener('click', function () {
+      var btn = this; btn.disabled = true; paramsError('');
+      var climate = climateForm(paramsData);
+      if (climate.SystemEnabled === false && !confirm('Выключить установку? Охлаждение, обогрев и увлажнение остановятся.')) { btn.disabled = false; return; }
+      var body = { params: paramsForm(), climate: climate, presence: presenceForm() };
+      if (devicesDirty()) {
+        if (!confirm('Изменить назначение устройств? Управление сразу перейдёт на выбранные датчики и реле.')) { btn.disabled = false; return; }
+        body.devices = devicesForm();
+      }
+      postJson('api/params', body).then(function () { loadHistory(); closeParamsNow(); loadState(); })
+        .catch(function (x) { paramsError(x.message || 'Не удалось сохранить'); }).then(function () { btn.disabled = false; });
+    });
+    // «Назад» в браузере действует как «Отмена» и несохранённое не применяет.
+    window.addEventListener('popstate', function () { if (settingsOpen) { showSettings(false); loadState(); } });
+  }
+
+  /* ===== Загрузка ===== */
+  function fetchJson(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function loadState() {
+    fetchJson('api/state').then(function (s) { state = s; renderState(); }).catch(function () {
+      $('linkdot').className = 'dot bad'; $('linktext').textContent = 'Нет связи'; $('link').title = 'Нет связи со страницей';
+    });
+  }
+  var requested = 0;
+  var slowTimer = null, revealTimer = null;
+  function historyMessage(text) { var box = $('stats'); box.textContent = ''; box.appendChild(el('div', 'muted', text)); }
+  function loadHistory(moved) {
+    if (moved !== true && viewEnd !== null) return;  // сдвинутый период не меняется, обновлять нечего
+    var want = range, ticket = ++requested, root = document.documentElement;
+    var switching = !!hist && (hist.range !== want || moved === true), started = Date.now();
+    clearTimeout(slowTimer);
+    if (switching) {
+      root.classList.remove('hist-reveal');
+      root.classList.add('hist-swap');
+      // Кешированный период приходит мгновенно: надпись нужна, только если ждать придётся заметно.
+      slowTimer = setTimeout(function () { if (ticket === requested) historyMessage('Считаю историю за выбранный период…'); }, 600);
+    } else if (!hist) historyMessage('Считаю историю за выбранный период…');
+    fetchJson('api/history?range=' + want + (viewEnd !== null ? '&end=' + Math.round(viewEnd) : '')).then(function (h) {
+      // Короткая пауза, чтобы прежний график успел угаснуть, а не сменился рывком.
+      setTimeout(function () {
+        if (ticket !== requested) return;
+        clearTimeout(slowTimer);
+        hist = h;
+        if (h.live) viewEnd = null;
+        renderHistory();
+        // Проверяем класс, а не switching: быстрый возврат на прежний период тоже должен снять угасание.
+        var swapped = root.classList.contains('hist-swap');
+        root.classList.remove('hist-swap');
+        if (!swapped) return;
+        root.classList.add('hist-reveal');
+        clearTimeout(revealTimer);
+        revealTimer = setTimeout(function () { root.classList.remove('hist-reveal'); }, 800);
+      }, switching ? Math.max(0, 150 - (Date.now() - started)) : 0);
+    }).catch(function () {
+      if (ticket !== requested) return;
+      clearTimeout(slowTimer);
+      root.classList.remove('hist-swap');
+      document.querySelectorAll('.plot svg').forEach(function (p) { p.style.transform = ''; });  // сдвиг не удался, график на место
+      historyMessage('История сейчас недоступна, повторю через минуту.');
+    });
+  }
+  function pressRange() { document.querySelectorAll('#ranges button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.r === range)); }); }
+  $('ranges').addEventListener('click', function (e) {
+    var r = e.target.dataset && e.target.dataset.r; if (!r || r === range) return;
+    range = r; viewEnd = null; pressRange(); renderNav();
+    try { localStorage.setItem('winecellar-range', r); } catch (x) {}
+    loadHistory(true);
+  });
+  $('histNow').addEventListener('click', function () { viewEnd = null; renderNav(); loadHistory(true); });
+  /* Вся страница на весь экран. На iPhone браузер этого не умеет, там кнопки нет. */
+  (function () {
+    var btn = $('fullPage'), root = document.documentElement;
+    if (!root.requestFullscreen) { btn.hidden = true; return; }
+    function label() {
+      var on = !!document.fullscreenElement, text = on ? 'Свернуть' : 'На весь экран';
+      btn.innerHTML = on ? ICON_CLOSE : ICON_OPEN;
+      btn.setAttribute('aria-label', text);
+      btn.title = text;
+    }
+    label();
+    btn.addEventListener('click', function () {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else root.requestFullscreen().catch(function () {});
+    });
+    document.addEventListener('fullscreenchange', label);
+  })();
+  $('theme').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('winecellar-theme', next); } catch (x) {}
+    renderHistory();
+  });
+  var timer; window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(renderHistory, 150); });
+  pressRange(); loadState(); loadHistory();
+  // Обратный отсчёт до открытия клапана идёт каждую секунду, между обновлениями состояния.
+  setInterval(function () { if (lastValues) renderTimed(lastValues); }, 1000);
+  setInterval(loadState, 5000); setInterval(function () { loadHistory(); }, 60000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[Unit]
+Description=Wine cellar controller, web page
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@DIR@
+Environment=PYTHONUNBUFFERED=1
+Environment=WINE_CELLAR_DIR=@DIR@
+Environment=WINE_CELLAR_WEB_PORT=@PORT@
+Environment=WINE_CELLAR_VIEW_PORT=@VIEWPORT@
+ExecStart=@PYTHON@ -m wine_cellar.web
+Restart=always
+RestartSec=10
+Nice=10
+MemoryMax=256M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

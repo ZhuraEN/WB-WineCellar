@@ -1,0 +1,7 @@
+{
+    "internalPort": @PORT@,
+    "externalPort": @EXTPORT@,
+    "auth": true,
+    "role": "admin",
+    "menu": { "title": { "ru": "Винный погреб", "en": "Wine cellar" } }
+}
