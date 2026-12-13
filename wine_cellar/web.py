@@ -498,6 +498,10 @@ class WbAuthUnavailable(Exception):
     pass
 
 
+class WbNoUsers(Exception):
+    """В Wiren Board не заведены пользователи: веб-интерфейс открыт всем, пароля нет."""
+
+
 class _UnixConnection(http.client.HTTPConnection):
     def __init__(self, path):
         super().__init__("localhost", timeout=10)
@@ -525,16 +529,23 @@ def wb_request(method, path, body=None, cookie=None, socket_path=None):
 
 
 def wb_check_admin(password, socket_path=None):
-    """Верен ли пароль одного из администраторов Wiren Board. Вход, созданный проверкой, сразу закрывается."""
+    """Верен ли пароль одного из администраторов Wiren Board. Вход, созданный проверкой, сразу закрывается.
+
+    Пустой пароль только проверяет, есть ли пользователи: без них WbNoUsers, иначе None (вход не пробовался)."""
     code, data, _ = wb_request("GET", "/users", socket_path=socket_path)
     if code != 200:
         raise WbAuthUnavailable(f"список пользователей: {code}")
     try:
-        admins = [u["login"] for u in json.loads(data) if u.get("type") == "admin"]
-    except (ValueError, TypeError, KeyError):
+        users = json.loads(data)
+        admins = [u["login"] for u in users if u.get("type") == "admin"]
+    except (ValueError, TypeError, KeyError, AttributeError):
         raise WbAuthUnavailable("непонятный список пользователей") from None
+    if not users:
+        raise WbNoUsers()
     if not admins:
-        raise WbAuthUnavailable("в Wiren Board нет администратора")
+        raise WbAuthUnavailable("в Wiren Board нет пользователя-администратора")
+    if not password:
+        return None
     for login in admins:
         code, _, set_cookie = wb_request("POST", "/auth/login", {"login": login, "password": password}, socket_path=socket_path)
         if code == 200:
@@ -570,13 +581,19 @@ class Unlocks:
         with self.lock:
             if now < self.paused_until:
                 return None, f"Слишком много неверных попыток, подождите {int(self.paused_until - now) // 60 + 1} мин"
-        if not isinstance(password, str) or not password or len(password) > 200:
+        if not isinstance(password, str) or len(password) > 200:
             return None, "Введите пароль"
         try:
             ok = self.check(password)
+        except WbNoUsers:
+            # Как и сам Wiren Board без пользователей: вход открыт, пароль не спрашивается.
+            ok = True
         except WbAuthUnavailable as exc:
             log.error("проверка пароля Wiren Board недоступна: %s", exc)
-            return None, "Проверка пароля Wiren Board недоступна"
+            message = "В Wiren Board нет пользователя-администратора" if "администратора" in str(exc) else "Проверка пароля Wiren Board недоступна"
+            return None, message
+        if ok is None or (not password and not ok):
+            return None, "Введите пароль"
         with self.lock:
             if not ok:
                 self.fails += 1

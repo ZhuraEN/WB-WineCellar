@@ -1367,6 +1367,12 @@
   /* Пароль администратора: сервис проверяет его в Wiren Board и даёт доступ на 15 минут. */
   var unlockWait = null;
   function askPassword() {
+    /* Wiren Board без пользователей открыт всем: тогда и здесь пароль не нужен. */
+    return fetch('api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"password":""}' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); })
+      .catch(function () { return askPasswordDialog(); });
+  }
+  function askPasswordDialog() {
     return new Promise(function (resolve, reject) {
       unlockWait = { resolve: resolve, reject: reject };
       $('unlockPw').value = ''; $('unlockErr').hidden = true; $('unlock').hidden = false;

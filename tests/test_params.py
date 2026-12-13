@@ -133,6 +133,37 @@ class WbCheck(unittest.TestCase):
         finally:
             web.wb_request = real
 
+    def test_empty_password_only_probes(self):
+        calls, request = self.fake()
+        real, web.wb_request = web.wb_request, request
+        try:
+            self.assertIsNone(web.wb_check_admin(""))
+            self.assertNotIn("/auth/login", [c[1] for c in calls])  # пустым паролем не входим
+            web.wb_request = self.fake(users=[])[1]
+            with self.assertRaises(web.WbNoUsers):
+                web.wb_check_admin("")
+        finally:
+            web.wb_request = real
+
+    def test_no_users_opens_without_password(self):
+        """Wiren Board без пользователей открыт всем - и «Параметры» тоже, без пароля."""
+        def open_wb(password):
+            raise web.WbNoUsers()
+        token, error = web.Unlocks(open_wb).unlock("")
+        self.assertTrue(token)
+        self.assertIsNone(error)
+
+    def test_empty_password_with_users_is_not_a_failure(self):
+        unlocks = web.Unlocks(lambda p: None if not p else p == "pw")
+        for _ in range(10):
+            self.assertEqual(unlocks.unlock(""), (None, "Введите пароль"))
+        self.assertTrue(unlocks.unlock("pw")[0])  # пустые попытки не ставят паузу
+
+    def test_no_admin_is_named(self):
+        def no_admin(password):
+            raise web.WbAuthUnavailable("в Wiren Board нет пользователя-администратора")
+        self.assertEqual(web.Unlocks(no_admin).unlock("x"), (None, "В Wiren Board нет пользователя-администратора"))
+
 
 class ParamsApi(unittest.TestCase):
     def setUp(self):
