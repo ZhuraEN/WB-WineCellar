@@ -10,7 +10,8 @@ PURGE=0; [ "${1:-}" = "--purge" ] && PURGE=1
 
 [ "$(id -u)" -eq 0 ] || { echo "Запустите под root" >&2; exit 1; }
 
-DIR="$(sed -n 's/^WorkingDirectory=//p' "$CONTROL_UNIT" 2>/dev/null | head -n1)"
+DIR=""
+[ -f "$CONTROL_UNIT" ] && DIR="$(sed -n 's/^WorkingDirectory=//p' "$CONTROL_UNIT" | head -n1)"
 [ -n "$DIR" ] || DIR="/mnt/data/wb-winecellar"
 
 systemctl disable --now "$NAME" "${NAME}-web" 2>/dev/null || true

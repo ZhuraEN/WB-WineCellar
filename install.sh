@@ -82,17 +82,19 @@ fi
 
 # ---- порты: уже выбранные сохраняются ------------------------------------------
 port_busy() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"; }
-gate_port() { sed -n 's/.*"internalPort"[^0-9]*\([0-9]*\).*/\1/p' "$1" 2>/dev/null | head -n1; }
+# Чтение из файлов, которых может не быть: отсутствие файла - пустая строка, а не выход по set -e.
+unit_env() { [ -f "$2" ] && sed -n "s/^Environment=$1=//p" "$2" | head -n1 || true; }
+gate_port() { [ -f "$1" ] && sed -n 's/.*"internalPort"[^0-9]*\([0-9]*\).*/\1/p' "$1" | head -n1 || true; }
 PORT="${WINE_CELLAR_WEB_PORT:-}"
 for unit in "$WEB_UNIT" "$OLD_WEB_UNIT"; do
-    [ -n "$PORT" ] || PORT="$(sed -n 's/^Environment=WINE_CELLAR_WEB_PORT=//p' "$unit" 2>/dev/null | head -n1)"
+    [ -n "$PORT" ] || PORT="$(unit_env WINE_CELLAR_WEB_PORT "$unit")"
 done
 [ -n "$PORT" ] || PORT="$(gate_port "$GATE_FILE")"
 [ -n "$PORT" ] || PORT="$(gate_port "$OLD_GATE_FILE")"
 VIEWPORT=""
 if [ -z "${WINE_CELLAR_WEB_PORT:-}" ]; then
     for unit in "$WEB_UNIT" "$OLD_WEB_UNIT"; do
-        [ -n "$VIEWPORT" ] || VIEWPORT="$(sed -n 's/^Environment=WINE_CELLAR_VIEW_PORT=//p' "$unit" 2>/dev/null | head -n1)"
+        [ -n "$VIEWPORT" ] || VIEWPORT="$(unit_env WINE_CELLAR_VIEW_PORT "$unit")"
     done
     [ -n "$VIEWPORT" ] || VIEWPORT="$(gate_port "$VIEW_GATE_FILE")"
     [ -n "$VIEWPORT" ] || VIEWPORT="$(gate_port "$OLD_VIEW_GATE_FILE")"
